@@ -70,7 +70,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>(
 const f=(v,d=1)=>v==null||v===""||isNaN(v)?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
 const sg=v=>v==null||isNaN(v)?"-":(v>0?"+":"")+Number(v).toFixed(1)+"%";
 const TFL={"1d":"Daily","1w":"Weekly","2h":"2 hour","15m":"15 min"},TVI={"1d":"D","1w":"W","2h":"120","15m":"15"};
-let MC=null,MB=null,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
+let MC=null,MB=null,noSA=false,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
 try{pins=new Set(JSON.parse(localStorage.getItem("mc-pins")||"[]"))}catch(e){}
 const save=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
 const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["technical","Technical Basis"],["leaders","Leaders"],["lab","Results Lab"],["planner","Quantity Planner"]];
@@ -164,7 +164,9 @@ return `<h2>Theme Tracker <span class="mute" style="font-weight:400;font-size:12
 function compressed(){const S=getS(tf);const live=view==="live";
 const rows=live?(S.breakouts||[]):[...S.triggers,...S.setting_up].filter(r=>r.compressed);
 const vs=`<div class="seg" style="margin-bottom:10px"><button class="${!live?"on":""}" data-view="wait">Waiting to trigger</button><button class="${live?"on":""}" data-view="live">Breakouts alive</button></div>`;
-return `<h2>Compressed bases</h2><p class="mute" style="margin:0 0 8px">${live?"Stocks that broke out of a compressed base and are still running: the stop has not been hit and the 2R target has not been reached yet. Sorted by newest breakout.":"Stocks squeezed into a narrow, quiet base that are about to trigger, or just did."}</p>${vs}${controls()}${intraNote()||cards(rows,live?"No live breakouts on this timeframe right now.":"No compressed bases on this timeframe right now.")}`}
+const sa=D.market&&D.market.stance==="Stand Aside",skip=noSA&&sa&&!live;
+const stc=`<div class="bar"><span class="chip ${sa?"dn":"ok"}">Market stance: ${esc(D.market?D.market.stance:"-")}</span><label title="Hides the waiting list on days the Thrust Gauge says Stand Aside. In your 10-year replay these days had the weakest results."><input type="checkbox" id="sao" ${noSA?"checked":""}>Hide new setups when the market says Stand Aside</label></div>`;
+return `<h2>Compressed bases</h2>${stc}<p class="mute" style="margin:0 0 8px">${live?"Stocks that broke out of a compressed base and are still running: the stop has not been hit and the 2R target has not been reached yet. Sorted by newest breakout.":"Stocks squeezed into a narrow, quiet base that are about to trigger, or just did."}</p>${vs}${controls()}${skip?empty("Market is in Stand Aside","The Thrust Gauge says to open no new trades today, so the waiting list is hidden. Untick the box above to see it anyway."):intraNote()||cards(rows,live?"No live breakouts on this timeframe right now.":"No compressed bases on this timeframe right now.")}`}
 function setups(){const S=getS(tf);const lab={triggers:"Triggers",setting_up:"Setting Up",almost:"Almost Ready"};
 return `${controls(`<div class="seg">${Object.keys(lab).map(k=>`<button class="${sub===k?"on":""}" data-sub="${k}">${lab[k]} (${S[k].length})</button>`).join("")}</div>`)}${intraNote()||cards(S[sub])}`}
 function leaders(){const L=D.leadership;
@@ -210,6 +212,7 @@ $("#po2").innerHTML=ps>0&&c>0&&r>0?(()=>{const n=Math.floor(c*r/100/ps);return `
 function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
 if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,leaders,lab,planner}[tab]();scrollTo(0,y);
 if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};if($("#vo"))$("#vo").onchange=e=>{volOnly=e.target.checked;render()};if($("#qo"))$("#qo").onchange=e=>{quietOnly=e.target.checked;render()};if($("#rso"))$("#rso").onchange=e=>{rsOnly=e.target.checked;render()};if($("#sgo"))$("#sgo").onchange=e=>{surgeOnly=e.target.checked;render()};
+if($("#sao"))$("#sao").onchange=e=>{noSA=e.target.checked;render()};
 if($("#mcsl")){$("#mcsl").onchange=e=>{mcSl=e.target.value;render()};$("#mcst").onchange=e=>{mcSt=e.target.value;render()};$("#mcrso").onchange=e=>{mcRsOn=e.target.checked;render()};$("#mcrsv").onchange=e=>{mcRs=+e.target.value||90;render()}}
 if($("#mcq")){$("#mcq").oninput=e=>mcCheck(e.target.value)}
 if(tab==="planner"){["p1","p2","p3","p4"].forEach(i=>$("#"+i).oninput=plan);plan()}clock()}
