@@ -155,7 +155,7 @@ def leadership(frames, grp, tags):
     df = pd.DataFrame(rows)
     df = df[df.value >= L["min_value_cr"]].copy()
     df["rs"] = (df.blend.rank(pct=True) * 98 + 1).round().astype(int)
-    df["front"] = (df.rs >= L["rs_min"]) & (df.from_high >= -L["within_pct"]) & df.stack
+    df["front"] = (df.rs >= L["rs_min"]) & (df.from_high >= -L["within_pct"]) & df["stack"]
     df["near"] = df.from_high >= -L["near_high_pct"]
     df["tag"] = df.symbol.map(tags).fillna("")
     g = df[df.group != "Unclassified"].groupby("group").agg(
