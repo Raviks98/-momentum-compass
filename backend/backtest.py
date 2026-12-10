@@ -214,7 +214,8 @@ def main():
         gm.setdefault(s, v)
     GM.update(gm)
     print("stocks", len(frames))
-    t = collect(frames, context(frames, GM))
+    ctx = context(frames, GM)
+    t = collect(frames, ctx)
     out = {}
     for tf in ("1d", "1w"):
         sub = t[t.tf == tf] if len(t) else t
@@ -227,7 +228,19 @@ def main():
         spath = run.OUT / "shares_cache.json"
         shares = json.loads(spath.read_text()) if spath.exists() else {}
         mkt = momentum.nifty_filter("10y")
-        mt = momentum.collect(frames, mkt, shares)
+        rs_, front_, stance_, gfront_ = ctx
+        ridx = rs_.index
+
+        def lookup(sym, date):
+            p = ridx.searchsorted(date, side="right") - 1
+            if p < 0 or sym not in rs_.columns:
+                return np.nan, "n/a", "Unclassified"
+            g = GM.get(sym, "Unclassified")
+            gc = float(gfront_.iat[p, gfront_.columns.get_loc(g)]) if g != "Unclassified" and g in gfront_.columns else np.nan
+            st = "Unclassified" if np.isnan(gc) else "Surging" if gc >= L["surging"] else "Emerging" if gc >= 1 else "Dormant"
+            return float(rs_.iat[p, rs_.columns.get_loc(sym)]), stance_.iat[p], st
+
+        mt = momentum.collect(frames, mkt, shares, lookup=lookup)
         try:
             spath.write_text(json.dumps(shares))
         except Exception:

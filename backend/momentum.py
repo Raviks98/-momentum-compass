@@ -182,7 +182,7 @@ def live(frames, grp, strength, final, shares, mkt):
                 caps_known=len(shares))
 
 
-def collect(frames, mkt, shares, cost=COST):
+def collect(frames, mkt, shares, cost=COST, lookup=None):
     """Replays the rules over past data. Market cap uses today's share count times the price on the day."""
     sig0 = {}
     for s, d in frames.items():
@@ -225,6 +225,8 @@ def collect(frames, mkt, shares, cost=COST):
                 cr = cost / 100 * entry / risk
                 rec = dict(sym=s, date=d.index[k], mode=mode, risk_pct=risk / entry * 100,
                            liq=float(cl[k] * d.volume.iloc[k] / 1e7), cap_known=bool(sh))
+                if lookup:
+                    rec["rs"], rec["stance"], rec["gstatus"] = lookup(s, d.index[k])
                 for t in (2, 3):
                     res = None
                     for j in range(first, first + HOLD):
@@ -285,6 +287,14 @@ def analyse(t):
         sets += [("Year " + str(y), m[m.date.dt.year == y]) for y in sorted(m.date.dt.year.unique())]
         sets += [("Stop " + a + "% away", m[(m.risk_pct >= lo) & (m.risk_pct < hi)])
                  for a, lo, hi in (("0-3", 0, 3), ("3-6", 3, 6), ("6-10", 6, 10), ("10+", 10, 999))]
+        if "rs" in m and m.rs.notna().any():
+            rs94, surg = m.rs >= 94, m.gstatus == "Surging"
+            nost = m.stance != "Stand Aside"
+            sets += [("RS 94 and above", m[rs94]), ("Surging group", m[surg]), ("Market not in Stand Aside", m[nost]),
+                     ("RS 94+ and Surging group", m[rs94 & surg]),
+                     ("A-grade: RS 94+, Surging group, not Stand Aside", m[rs94 & surg & nost]),
+                     ("RS 94+ and not Stand Aside", m[rs94 & nost]),
+                     ("Neither RS 94+ nor Surging group", m[~rs94 & ~surg])]
         rows = [dict(name=name, n=int(len(sub)), exits={k: _stat(sub[k]) for k, _ in EXITS}) for name, sub in sets]
         out[mode] = dict(label=label, start=str(m.date.min().date()), end=str(m.date.max().date()),
                          trades=int(len(m)), split=str(cut.date()), rows=rows)
