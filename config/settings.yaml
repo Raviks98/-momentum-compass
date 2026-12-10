@@ -13,5 +13,7 @@ leadership:
   board: 7
   surging: 3
   lookups_per_run: 80
+  compare_bars: 5
+  trend: {rank_up: 3, pts: 5, hold_above20: 0.5}
   weights: {near: 0.25, r1w: 0.25, up: 0.20, r1d: 0.10, r1m: 0.10, dist: 0.10}
 gauge: [[3.0, Full Size, 1.0], [1.5, Reduced, 0.5], [0.8, Defensive, 0.25]]
