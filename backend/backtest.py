@@ -222,6 +222,23 @@ def main():
             out[tf] = analyse(sub)
             print(tf, "trades", len(sub))
     now = dt.datetime.now(run.IST)
+    try:
+        import momentum
+        mt = momentum.collect(frames)
+        mres = momentum.analyse(mt) if len(mt) else {}
+        run.dump("momentum_bt.json", dict(
+            generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), stocks=len(frames), modes=mres,
+            exits=[dict(key=k, label=v) for k, v in momentum.EXITS],
+            notes=["Uses today's stock list, so stocks that were delisted or collapsed are missing. This flatters the results.",
+                   f"Costs of {momentum.COST}% of the trade value are taken off every trade.",
+                   "Stop is the low of the trigger day. If a bar touches both the stop and a target, the stop is counted first. A gap below the stop exits at the open.",
+                   "Target trades last up to 20 days and then end at the close. 'Buy at next day's open' is what you can actually do after an end-of-day scan.",
+                   "Weekly values use the week still forming on the trigger day, as a screen would show it.",
+                   "A few large winners carry the average, so the column 'Average with each win capped at 3R' is the safer guide.",
+                   "Past results do not promise future results."]))
+        print("momentum trades", len(mt))
+    except Exception as ex:
+        print("momentum backtest skipped:", ex)
     run.dump("backtest.json", dict(
         generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), stocks=len(frames), tf=out,
         notes=[f"Uses today's stock list, so stocks that were delisted or collapsed are missing. This flatters the results.",

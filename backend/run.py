@@ -443,6 +443,16 @@ def main():
         ledger.save(OUT / "ledger.json", led)
     except Exception as ex:
         print("ledger skipped:", ex)
+    try:
+        import momentum
+        fin = (now.date() > max(d.index[-1] for d in frames.values()).date()) or now.hour >= 16
+        mc = momentum.live({k: v for k, v in frames.items() if k in liquid}, grp, strength, now.date(), bool(fin))
+        mc["generated"] = now.strftime("%d %b %Y, %H:%M IST")
+        mc["ts"] = int(now.timestamp())
+        dump("momentum.json", mc)
+        print("momentum cross today:", len(mc["today"]), "recent:", len(mc["recent"]))
+    except Exception as ex:
+        print("momentum skipped:", ex)
     data = dict(strength=strength, 
         status=dict(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), symbols=len(liquid),
                     data_date=max(d.index[-1] for d in frames.values()).strftime("%d %b %Y")
