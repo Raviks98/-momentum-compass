@@ -7,24 +7,30 @@ on:
   workflow_dispatch:
 concurrency:
   group: intraday
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python backend/run.py intraday
+      - name: Intraday scan (15 min and 5 min)
+        run: python backend/run.py intraday
+      - name: Hourly refresh of daily and weekly
+        run: |
+          M=$(date -u +%M)
+          if [ "$M" -lt 20 ] && [ "$(date -u +%u)" -le 5 ]; then python backend/run.py; fi
       - name: Commit data
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
           git add docs/data
           git diff --cached --quiet && exit 0
-          git commit -m "Intraday data"
+          git commit -m "Live data"
           for i in 1 2 3; do git pull --rebase && git push && break || sleep 5; done
