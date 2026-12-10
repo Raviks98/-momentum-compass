@@ -106,6 +106,39 @@ def fetch(syms, interval="1d", period="2y", min_len=130, closed_minutes=0):
     return frames
 
 
+def two_hour(x):
+    """Builds 2-hour bars from hourly bars: 9:15-11:15, 11:15-13:15 and 13:15-15:30. A bar still forming is dropped."""
+    x = x.copy()
+    day = x.index.date
+    pos = pd.Series(range(len(x)), index=x.index).groupby(day).cumcount().to_numpy()
+    bin_ = np.minimum(pos // 2, 2)
+    key = pd.Series(list(zip(day, bin_)), index=x.index)
+    agg = x.groupby(key.to_numpy()).agg({"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"})
+    first = x.groupby(key.to_numpy()).apply(lambda g: g.index[0])
+    cnt = x.groupby(key.to_numpy()).size()
+    agg.index = pd.DatetimeIndex(list(first))
+    need = pd.Series([3 if k[1] == 2 else 2 for k in cnt.index], index=agg.index)
+    agg["n"] = cnt.values
+    agg = agg.sort_index()
+    last_day = agg.index[-1].date() if len(agg) else None
+    if len(agg) and last_day == dt.datetime.now(IST).date() and agg["n"].iloc[-1] < need.reindex(agg.index).iloc[-1]:
+        agg = agg.iloc[:-1]
+    return agg.drop(columns="n")
+
+
+def fetch2h(syms, c):
+    hourly = fetch(syms, interval=c["interval"], period=c["period"], min_len=40, closed_minutes=c["minutes"])
+    out = {}
+    for s, x in hourly.items():
+        try:
+            y = two_hour(x)
+            if len(y) > c["min_bars"]:
+                out[s] = y
+        except Exception:
+            pass
+    return out
+
+
 def groups(syms, priority=()):
     path = OUT / "groups_cache.json"
     cache = json.loads(path.read_text()) if path.exists() else {}
@@ -365,10 +398,18 @@ def intraday():
     syms = sorted(syms)
     grp = json.loads((OUT / "groups_cache.json").read_text()) if (OUT / "groups_cache.json").exists() else {}
     out = {}
-    for tf in ("15m", "5m"):
+    prev = {}
+    try:
+        prev = json.loads((OUT / "intraday.json").read_text()).get("setups", {})
+    except Exception:
+        pass
+    for tf in ("2h", "15m"):
         c = CFG["tf"][tf]
-        frames = fetch(syms, interval=c["interval"], period=c["period"], min_len=c["min_bars"],
-                       closed_minutes=c["minutes"])
+        if tf == "2h" and now.minute >= 20 and prev.get("2h"):
+            out["2h"] = prev["2h"]  # the 2-hour bars only change once an hour, so reuse the last result
+            continue
+        frames = fetch2h(syms, c) if tf == "2h" else fetch(syms, interval=c["interval"], period=c["period"],
+                                                            min_len=c["min_bars"], closed_minutes=c["minutes"])
         res, live = [], []
         for s, d in frames.items():
             x = evaluate(s, d, tf)
@@ -445,24 +486,25 @@ def main():
         print("ledger skipped:", ex)
     try:
         import momentum
+        now = dt.datetime.now(IST)
         fin = (now.date() > max(d.index[-1] for d in frames.values()).date()) or now.hour >= 16
-        mc = momentum.live(frames, grp, strength, now.date(), bool(fin), liquid)
+        spath = OUT / "shares_cache.json"
+        shares = json.loads(spath.read_text()) if spath.exists() else {}
+        mkt = momentum.nifty_filter("5y")
+        mc = momentum.live(frames, grp, strength, bool(fin), shares, mkt)
+        spath.write_text(json.dumps(shares))
         mc["generated"] = now.strftime("%d %b %Y, %H:%M IST")
         mc["ts"] = int(now.timestamp())
         try:
-            ml = momentum.ledger_update(OUT / "momentum_ledger.json", mc["today"], frames, bool(fin),
+            ml = momentum.ledger_update(OUT / "surge_ledger.json", mc["today"], frames, bool(fin),
                                         now.strftime("%d %b, %H:%M"), {x["symbol"] for x in mc["today"]})
             mc["captured"] = ml[-400:]
         except Exception as ex:
-            print("momentum ledger skipped:", ex)
-        try:
-            mc["screen"] = momentum.screen_view(frames, grp, strength)
-        except Exception as ex:
-            print("screen view skipped:", ex)
+            print("surge ledger skipped:", ex)
         dump("momentum.json", mc)
-        print("momentum cross today:", len(mc["today"]), "recent:", len(mc["recent"]))
+        print("surge breakout today:", len(mc["today"]), "recent:", len(mc["recent"]))
     except Exception as ex:
-        print("momentum skipped:", ex)
+        print("surge breakout skipped:", ex)
     data = dict(strength=strength, 
         status=dict(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), symbols=len(liquid),
                     data_date=max(d.index[-1] for d in frames.values()).strftime("%d %b %Y")

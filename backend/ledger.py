@@ -94,7 +94,7 @@ def save(path, entries):
 
 def complete(bar, tf, now):
     """Daily and weekly bars count only once they are finished."""
-    if tf in ("15m", "5m"):
+    if tf in ("15m", "2h"):
         return True
     d, today = pd.Timestamp(bar).date(), now.date()
     return d < today or (d == today and now.hour >= 16)
@@ -154,4 +154,4 @@ def settle(entries, tf, getd, H, cost_pct, now):
 
 def prune(entries, now, days=60):
     cut = now.timestamp() - days * 86400
-    return [e for e in entries if not (e["tf"] in ("15m", "5m") and e.get("done") and e["ts"] < cut)]
+    return [e for e in entries if not (e["tf"] in ("15m", "2h") and e.get("done") and e["ts"] < cut)]

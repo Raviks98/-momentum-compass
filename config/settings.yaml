@@ -7,8 +7,8 @@ rules: {vol_break: 1.5, baseline: 30, strong_close: 0.70, compress_max: 1.05, fr
 tf:
   1d: {alive_bars: 10, min_bars: 120, lookback: 60, rise: 5, max_ext: 13, base_bars: 10, max_width: 6, stack: false, need_base: false}
   1w: {alive_bars: 4, min_bars: 60, lookback: 26, rise: 4, max_ext: 25, base_bars: 6, max_width: 12, stack: false, need_base: false}
+  2h: {alive_bars: 12, min_bars: 210, lookback: 30, rise: 10, max_ext: 4, base_bars: 10, max_width: 2.5, stack: true, need_base: true, interval: 60m, period: 1y, minutes: 60}
   15m: {alive_bars: 26, min_bars: 210, lookback: 40, rise: 10, max_ext: 3, base_bars: 12, max_width: 1.5, stack: true, need_base: true, interval: 15m, period: 60d, minutes: 15}
-  5m: {alive_bars: 78, min_bars: 210, lookback: 60, rise: 10, max_ext: 2, base_bars: 12, max_width: 1.0, stack: true, need_base: true, interval: 5m, period: 30d, minutes: 5}
 leadership:
   min_value_cr: 2
   rs_min: 94
@@ -29,5 +29,5 @@ backtest:
   start: {1d: 260, 1w: 150}
   split: 0.6
 ledger:
-  horizon: {1d: 60, 1w: 26, 15m: 52, 5m: 156}
-  cost_pct: {1d: 0.25, 1w: 0.25, 15m: 0.15, 5m: 0.15}
+  horizon: {1d: 60, 1w: 26, 2h: 60, 15m: 52}
+  cost_pct: {1d: 0.25, 1w: 0.25, 2h: 0.2, 15m: 0.15}

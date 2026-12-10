@@ -224,7 +224,14 @@ def main():
     now = dt.datetime.now(run.IST)
     try:
         import momentum
-        mt = momentum.collect(frames)
+        spath = run.OUT / "shares_cache.json"
+        shares = json.loads(spath.read_text()) if spath.exists() else {}
+        mkt = momentum.nifty_filter("10y")
+        mt = momentum.collect(frames, mkt, shares)
+        try:
+            spath.write_text(json.dumps(shares))
+        except Exception:
+            pass
         mres = momentum.analyse(mt) if len(mt) else {}
         run.dump("momentum_bt.json", dict(
             generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), stocks=len(frames), modes=mres,
@@ -232,13 +239,14 @@ def main():
             notes=["Uses today's stock list, so stocks that were delisted or collapsed are missing. This flatters the results.",
                    f"Costs of {momentum.COST}% of the trade value are taken off every trade.",
                    "Stop is the low of the trigger day. If a bar touches both the stop and a target, the stop is counted first. A gap below the stop exits at the open.",
-                   "Target trades last up to 20 days and then end at the close. 'Buy at next day's open' is what you can actually do after an end-of-day scan.",
-                   "Weekly values use the week still forming on the trigger day, as a screen would show it.",
-                   "A few large winners carry the average, so the column 'Average with each win capped at 3R' is the safer guide.",
+                   "Trades last up to 20 days and then end at the close. 'Buy at next day's open' is what you can actually do after an end-of-day scan.",
+                   "Market cap uses today's share count times the price on the day. Stocks whose share count could not be found skip the market cap rule.",
+                   "The Nifty 50 rule is checked on every past date.",
+                   "A few large winners carry the average, so the column 'Average, wins capped at 3R' is the safer guide.",
                    "Past results do not promise future results."]))
-        print("momentum trades", len(mt))
+        print("surge trades", len(mt), "nifty filter", mkt is not None)
     except Exception as ex:
-        print("momentum backtest skipped:", ex)
+        print("surge backtest skipped:", ex)
     run.dump("backtest.json", dict(
         generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), stocks=len(frames), tf=out,
         notes=[f"Uses today's stock list, so stocks that were delisted or collapsed are missing. This flatters the results.",
