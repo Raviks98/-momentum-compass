@@ -138,17 +138,22 @@ def evaluate(sym, df, tf):
                 from_high=round((close / d.high.tail(252).max() - 1) * 100, 1))
 
 
-def leadership(frames, grp, tags):
+def group_table(frames, grp, tags, lag=0):
+    """Stock rows and group table as of `lag` sessions ago (uses only data up to that day)."""
     rows = []
     for s, d in frames.items():
+        d = d.iloc[:len(d) - lag] if lag else d
+        if len(d) < 130:
+            continue
         cl = d.close
         ret = lambda k: cl.iloc[-1] / cl.iloc[-1 - k] - 1
         parts = [(w, ret(k)) for k, w in ((63, .4), (126, .2), (189, .2), (252, .2)) if len(cl) > k]
-        e50, e200 = ema(cl, 50).iloc[-1], ema(cl, 200).iloc[-1]
+        e20, e50, e200 = ema(cl, 20).iloc[-1], ema(cl, 50).iloc[-1], ema(cl, 200).iloc[-1]
         rows.append(dict(symbol=s, group=grp.get(s, "Unclassified"), close=cl.iloc[-1],
                          blend=sum(w * x for w, x in parts) / sum(w for w, _ in parts),
                          from_high=(cl.iloc[-1] / d.high.tail(252).max() - 1) * 100,
-                         above50=cl.iloc[-1] > e50, stack=cl.iloc[-1] > e50 > e200,
+                         above20=cl.iloc[-1] > e20, above50=cl.iloc[-1] > e50,
+                         stack=bool(cl.iloc[-1] > e50 > e200),
                          r1d=ret(1) * 100, r1w=ret(5) * 100, r1m=ret(21) * 100,
                          rising=cl.iloc[-1] > cl.iloc[-11],
                          value=(cl * d.volume).tail(20).median() / 1e7))
@@ -160,18 +165,46 @@ def leadership(frames, grp, tags):
     df["tag"] = df.symbol.map(tags).fillna("")
     g = df[df.group != "Unclassified"].groupby("group").agg(
         n=("symbol", "size"), front=("front", "sum"), near=("near", "mean"), up=("rising", "mean"),
-        above50=("above50", "mean"), r1d=("r1d", "median"), r1w=("r1w", "median"),
-        r1m=("r1m", "median"), dist=("from_high", "median"))
+        above20=("above20", "mean"), above50=("above50", "mean"), rs_med=("rs", "median"),
+        r1d=("r1d", "median"), r1w=("r1w", "median"), r1m=("r1m", "median"),
+        dist=("from_high", "median"))
     g = g[g.n >= L["min_group"]].copy()
     W = L["weights"]
     pr = lambda col: g[col].rank(pct=True) * 100
     g["score"] = sum(W[k] * pr(k) for k in W).round().astype(int)
+    g["rank"] = g.score.rank(ascending=False, method="min").astype(int)
+    return df, g
+
+
+def verdict(rank_chg, pts):
+    T = L["trend"]
+    if (rank_chg >= T["rank_up"] and pts > -T["pts"]) or (rank_chg >= 1 and pts >= T["pts"]):
+        return "Improving"
+    if (rank_chg <= -T["rank_up"] and pts < T["pts"]) or (rank_chg <= -1 and pts <= -T["pts"]):
+        return "Weakening"
+    return "Steady"
+
+
+def leadership(frames, grp, tags):
+    df, g = group_table(frames, grp, tags)
+    _, gp = group_table(frames, grp, tags, lag=L["compare_bars"])
+    total, prev_total = len(g), len(gp)
     g["status"] = np.where(g.front >= L["surging"], "Surging", np.where(g.front >= 1, "Emerging", "Dormant"))
     g["part"] = np.where(g.above50 >= .6, "broad", np.where(g.above50 >= .35, "partial", "narrow"))
     out = []
     for name, r in g.sort_values("score", ascending=False).iterrows():
         m = df[df.group == name].sort_values(["front", "r1w"], ascending=False).head(5)
-        out.append(dict(group=name, score=int(r.score), status=r.status, participation=r.part,
+        has = name in gp.index
+        p = gp.loc[name] if has else None
+        rank_chg = int(p["rank"] - r["rank"]) if has else 0
+        a50 = round((r.above50 - p.above50) * 100) if has else 0
+        nh = round((r.near - p.near) * 100) if has else 0
+        stay = "Holding" if (r.above20 >= L["trend"]["hold_above20"] and r.r1w > 0) else "Fading"
+        out.append(dict(group=name, score=int(r.score), rank=int(r["rank"]), total=total,
+                        prev_rank=int(p["rank"]) if has else None, prev_total=prev_total,
+                        rank_chg=rank_chg, above50_chg=a50, near_chg=nh,
+                        rs_med=int(r.rs_med), verdict=verdict(rank_chg, a50) if has else "New",
+                        staying=stay, status=r.status, participation=r.part,
                         n=int(r.n), front=int(r.front), near=round(r.near * 100),
                         above50=round(r.above50 * 100), r1d=round(r.r1d, 1), r1w=round(r.r1w, 1),
                         r1m=round(r.r1m, 1),
