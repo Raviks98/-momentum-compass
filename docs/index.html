@@ -1,70 +1,108 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Momentum Compass</title>
 <style>
-:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2330;--mute:#6b7280;--line:#e5e1d8;--good:#12805c;--bad:#c0392b;--acc:#2f5fd0}
-[data-theme=dark]{--bg:#12151c;--card:#1a1f2a;--ink:#e8ebf2;--mute:#97a0b3;--line:#2a3140;--good:#3ecf9a;--bad:#ef6b5e;--acc:#7aa2ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
-h1{font-size:18px;margin:0;flex:1}main{max-width:1200px;margin:0 auto;padding:16px}
-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-button{cursor:pointer}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.pin{border:0;background:none;padding:0 4px;font-size:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.big{font-size:22px;font-weight:700}.mute{color:var(--mute)}.pos{color:var(--good)}.neg{color:var(--bad)}
-.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;margin:1px}
-.chip.ok{border-color:var(--good);color:var(--good)}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--card)}tr[data-s]{cursor:pointer}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}label{display:flex;gap:4px;align-items:center}
-footer{padding:16px;text-align:center;color:var(--mute);font-size:12px}
+:root{--bg:#f3f5fa;--card:#fff;--ink:#141a2b;--mute:#6a7389;--line:#e4e8f1;--good:#0f9d6b;--bad:#d64545;--warn:#d98a14;--acc:#4f46e5;--acc2:#06b6d4;--sh:0 4px 18px rgba(30,40,90,.08)}
+[data-theme=dark]{--bg:#0d1119;--card:#161c29;--ink:#e9edf7;--mute:#8d97ae;--line:#263043;--good:#34d399;--bad:#f87171;--warn:#fbbf24;--acc:#8b87ff;--acc2:#22d3ee;--sh:0 4px 18px rgba(0,0,0,.35)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,var(--acc),var(--acc2));color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.logo{font-size:20px;font-weight:800;letter-spacing:.2px}.sub{opacity:.85;font-size:12px;flex:1}
+header input{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:7px 14px;width:170px}
+header input::placeholder{color:#e8eaff}
+.ib{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:8px 12px;overflow-x:auto}
+nav button{border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--acc);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--sh);margin-bottom:14px}
+h2{margin:18px 0 10px;font-size:16px}h3{margin:0 0 8px;font-size:15px}
+.hero{display:flex;gap:16px;flex-wrap:wrap;align-items:center;border-left:6px solid var(--st,var(--acc))}
+.stance{font-size:28px;font-weight:800;color:var(--st)}.mute{color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;flex:1;min-width:260px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}.stat b{display:block;font-size:20px}
+.seg{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+select,.bar input[type=number]{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit}
+label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--sh);cursor:pointer;transition:.15s}
+.sc:hover{transform:translateY(-2px);border-color:var(--acc)}
+.sh{display:flex;align-items:center;gap:8px}.sh b{font-size:16px}.grp{color:var(--mute);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pin{border:0;background:none;font-size:18px;cursor:pointer;color:var(--warn)}
+.px{font-size:20px;font-weight:700;margin:6px 0}.px small{font-size:13px;margin-left:6px}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.lv div{background:var(--bg);border-radius:10px;padding:6px 8px;font-weight:600}.lv i{display:block;font-style:normal;font-weight:400;font-size:11px;color:var(--mute)}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--bg);color:var(--mute);margin:2px 3px 2px 0}
+.chip.ok{background:rgba(15,157,107,.14);color:var(--good)}.chip.hot{background:rgba(79,70,229,.14);color:var(--acc)}
+.dots{color:var(--acc);letter-spacing:2px}.pos{color:var(--good)}.neg{color:var(--bad)}
+.rank{display:flex;align-items:center;gap:12px}.num{width:34px;height:34px;border-radius:50%;background:linear-gradient(120deg,var(--acc),var(--acc2));color:#fff;display:grid;place-items:center;font-weight:800}
+.meter{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.plan label{flex-direction:column;align-items:stretch;color:var(--mute);font-size:12px}
+.plan input{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:15px}
+.res{font-size:22px;font-weight:800;margin-top:14px}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mute);font-size:12px}.scroll{overflow-x:auto}
+footer{text-align:center;color:var(--mute);font-size:12px;padding:18px}
+@media(max-width:600px){header input{width:100%}.stance{font-size:24px}}
 </style></head><body>
-<header><h1>Momentum Compass</h1><span id="stat" class="mute">Loading…</span><input id="q" placeholder="Find a symbol" size="14"><button id="th">Theme</button></header>
-<main><nav id="nav"></nav><div id="app"></div></main>
+<header><div><div class="logo">Momentum Compass</div><div class="sub" id="stat">Loading…</div></div><span style="flex:1"></span><input id="q" placeholder="Search symbol or group"><button class="ib" id="th">Theme</button></header>
+<nav id="nav"></nav><main id="app"></main>
 <footer>Educational only. Not investment advice. Not a SEBI-registered adviser. Data: Yahoo Finance and NSE, end of day.</footer>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const f=(v,d=1)=>v==null?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
-let D,tab="overview",tf="1d",q="",cmp=false,pinOnly=false,pins=new Set(),P={cap:500000,risk:1,entry:"",stop:""};
+let D,tab="overview",tf="1d",sub="setting_up",q="",sort="pressure",pinOnly=false,pins=new Set(),P={cap:500000,risk:1,entry:"",stop:""};
 try{pins=new Set(JSON.parse(localStorage.getItem("mc-pins")||"[]"))}catch(e){}
-const savePins=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
-const tabs=[["overview","Overview"],["leaders","Leaders"],["setups","Setups"],["planner","Quantity Planner"]];
+const save=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
+const tabs=[["overview","Overview"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["leaders","Leaders"],["planner","Quantity Planner"]];
 function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("mc-theme",t)}catch(e){}}
 let t0=null;try{t0=localStorage.getItem("mc-theme")}catch(e){}
 theme(t0||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
 $("#th").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 $("#q").oninput=e=>{q=e.target.value.trim().toUpperCase();render()};
-function chips(s){return s.map(x=>`<span class="chip ${x.front?"ok":""}">${esc(x.symbol)} · RS ${x.rs} · ${f(x.r1w)}%${x.tag?" · "+esc(x.tag):""}</span>`).join("")}
-function overview(){const m=D.market,b=D.leadership.board;
-return `<div class="card"><div class="grid"><div><div class="mute">Thrust Gauge</div><div class="big">${esc(m.stance)}</div><div class="mute">Size ${m.size*100}%</div></div>
-<div><div class="mute">Up vs down movers (5d)</div><div class="big">${m.ratio}</div><div class="mute">${m.up} up · ${m.down} down</div></div>
-<div><div class="mute">Above 50-day average</div><div class="big">${m.above50}%</div></div>
-<div><div class="mute">Near 52-week high</div><div class="big">${m.near_high}</div><div class="mute">of ${m.universe}</div></div>
-<div><div class="mute">Front-runners</div><div class="big">${m.front}</div></div></div></div>
-<h3>Leadership Board</h3>`+(b.length?b.map((g,i)=>`<div class="card"><div class="row"><b>${i+1}. ${esc(g.group)}</b><span class="chip ok">Score ${g.score}</span><span class="chip">${g.status}</span><span class="chip">Participation ${g.participation}</span></div>
-<div class="mute">${g.front} of ${g.n} front-runners · ${g.near}% near 52-week high · 1D <span class="${cls(g.r1d)}">${f(g.r1d)}%</span> · 1W <span class="${cls(g.r1w)}">${f(g.r1w)}%</span> · 1M <span class="${cls(g.r1m)}">${f(g.r1m)}%</span></div><div>${chips(g.standouts)}</div></div>`).join(""):'<p class="mute">Groups are still being classified. Run the workflow again.</p>')}
+const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
+const hit=r=>!q||r.symbol.includes(q)||(r.group||"").toUpperCase().includes(q);
+const dots=n=>"●".repeat(n)+"○".repeat(4-n);
+const sorters={pressure:(a,b)=>b.pressure-a.pressure||a.dist-b.dist,close:(a,b)=>a.dist-b.dist,risk:(a,b)=>a.risk-b.risk,move:(a,b)=>b.pct-a.pct};
+function sc(r){return `<div class="sc" data-s="${esc(r.symbol)}" data-e="${r.status==="trigger"?r.close:r.trigger}" data-st="${r.stop}">
+<div class="sh"><b>${esc(r.symbol)}</b><span class="grp">${esc(r.group)}</span><button class="pin" data-p="${esc(r.symbol)}" title="Pin">${pins.has(r.symbol)?"★":"☆"}</button></div>
+<div class="px">₹${f(r.close,2)}<small class="${cls(r.pct)}">${r.pct>0?"+":""}${f(r.pct,2)}%</small></div>
+<div class="lv"><div><i>Trigger</i>${f(r.trigger,2)}</div><div><i>Stop</i>${f(r.stop,2)}</div><div><i>Risk</i>${f(r.risk)}%</div></div>
+<div class="lv"><div><i>2R target</i>${f(r.t2,2)}</div><div><i>3R target</i>${f(r.t3,2)}</div><div><i>To trigger</i>${f(r.dist)}%</div></div>
+<div><span class="chip ${r.compressed?"ok":""}">${r.compressed?"Compressed":"Loose"}</span>${r.quiet?'<span class="chip hot">Quiet Volume</span>':""}<span class="chip">${f(r.width)}% box · ${r.bars} bars</span></div>
+<div class="mute" style="margin-top:4px">Pressure <span class="dots">${dots(r.pressure)}</span></div></div>`}
+function cards(rows,msg){rows=rows.filter(r=>hit(r)&&(!pinOnly||pins.has(r.symbol))).sort(sorters[sort]);
+return rows.length?`<div class="bar"><span class="mute">${rows.length} stocks</span><button class="ib" style="background:var(--acc);border:0" data-copy="${rows.map(r=>"NSE:"+r.symbol).join(",")}">Copy for TradingView</button></div><div class="grid">${rows.map(sc).join("")}</div>`:empty("Nothing here right now",msg||"Check again after the next scan.")}
+function controls(extra=""){return `<div class="bar"><div class="seg"><button class="${tf==="1d"?"on":""}" data-tf="1d">Daily</button><button class="${tf==="1w"?"on":""}" data-tf="1w">Weekly</button></div>${extra}<select id="so"><option value="pressure">Sort: Pressure</option><option value="close">Sort: Closest to trigger</option><option value="risk">Sort: Lowest risk</option><option value="move">Sort: Today's move</option></select><label><input type="checkbox" id="po" ${pinOnly?"checked":""}>Pinned only</label></div>`}
+function overview(){const m=D.market,b=D.leadership.board,S=D.setups[tf];
+const col={"Full Size":"var(--good)","Reduced":"var(--warn)","Defensive":"#e0702a","Stand Aside":"var(--bad)"}[m.stance]||"var(--acc)";
+const comp=[...S.triggers,...S.setting_up].filter(r=>r.compressed).sort(sorters.pressure).slice(0,6);
+return `<div class="card hero" style="--st:${col}"><div><div class="mute">Thrust Gauge</div><div class="stance">${esc(m.stance)}</div><div class="mute">Suggested size ${m.size*100}% of normal</div></div>
+<div class="stats"><div class="stat"><span class="mute">Up vs down movers</span><b>${m.ratio}</b><span class="mute">${m.up} up · ${m.down} down</span></div><div class="stat"><span class="mute">Above 50-day avg</span><b>${m.above50}%</b></div><div class="stat"><span class="mute">Near 52-week high</span><b>${m.near_high}</b><span class="mute">of ${m.universe}</span></div><div class="stat"><span class="mute">Front-runners</span><b>${m.front}</b></div></div></div>
+<h2>Compressed bases to watch</h2>${comp.length?`<div class="grid">${comp.map(sc).join("")}</div><p><button class="ib" style="background:var(--acc);border:0" data-t="compressed">See all compressed bases →</button></p>`:empty("No compressed bases right now","They will appear here after the next scan.")}
+<h2>Leadership Board</h2>${b.length?b.map((g,i)=>`<div class="card"><div class="rank"><div class="num">${i+1}</div><div style="flex:1"><b style="font-size:16px">${esc(g.group)}</b><div class="mute">${g.front} of ${g.n} front-runners · ${g.near}% near 52-week high</div></div><span class="chip ok">Score ${g.score}</span></div>
+<div class="meter"><i style="width:${g.score}%"></i></div><span class="chip hot">${g.status}</span><span class="chip">Participation ${g.participation}</span><span class="chip">1D <span class="${cls(g.r1d)}">${f(g.r1d)}%</span></span><span class="chip">1W <span class="${cls(g.r1w)}">${f(g.r1w)}%</span></span><span class="chip">1M <span class="${cls(g.r1m)}">${f(g.r1m)}%</span></span>
+<div style="margin-top:6px">${g.standouts.map(x=>`<span class="chip ${x.front?"ok":""}">${esc(x.symbol)} · RS ${x.rs}${x.tag?" · "+esc(x.tag):""}</span>`).join("")}</div></div>`).join(""):empty("Groups are still being classified","Run the scan a few more times. It labels 80 stocks per run.")}`}
+function compressed(){const S=D.setups[tf];const rows=[...S.triggers,...S.setting_up].filter(r=>r.compressed);
+return `<h2 style="margin-top:0">Compressed bases</h2><p class="mute">Stocks that have squeezed into a narrow, quiet base and are about to trigger, or just did.</p>${controls()}${cards(rows,"No compressed bases on this timeframe today.")}`}
+function setups(){const S=D.setups[tf];const lab={triggers:"Triggers",setting_up:"Setting Up",almost:"Almost Ready"};
+return `${controls(`<div class="seg">${Object.keys(lab).map(k=>`<button class="${sub===k?"on":""}" data-sub="${k}">${lab[k]} (${S[k].length})</button>`).join("")}</div>`)}${cards(S[sub])}`}
 function leaders(){const L=D.leadership;
-return `<div class="card"><h3>Groups</h3><div class="scroll"><table><thead><tr><th>Group</th><th>Score</th><th>Status</th><th>Participation</th><th>Front-runners</th><th>1W %</th><th>1M %</th></tr></thead><tbody>${L.groups.filter(g=>!q||g.group.toUpperCase().includes(q)).map(g=>`<tr><td>${esc(g.group)}</td><td>${g.score}</td><td>${g.status}</td><td>${g.participation}</td><td>${g.front}/${g.n}</td><td class="${cls(g.r1w)}">${f(g.r1w)}</td><td class="${cls(g.r1m)}">${f(g.r1m)}</td></tr>`).join("")}</tbody></table></div></div>
-<div class="card"><h3>Front-runners</h3><div class="scroll"><table><thead><tr><th></th><th>Symbol</th><th>Group</th><th>RS</th><th>From high %</th><th>1W %</th><th>Setup</th></tr></thead><tbody>${L.front_runners.filter(x=>!q||x.symbol.includes(q)).map(x=>`<tr><td><button class="pin" data-p="${esc(x.symbol)}">${pins.has(x.symbol)?"★":"☆"}</button></td><td><b>${esc(x.symbol)}</b></td><td>${esc(x.group)}</td><td>${x.rs}</td><td>${f(x.from_high)}</td><td class="${cls(x.r1w)}">${f(x.r1w)}</td><td>${esc(x.tag)}</td></tr>`).join("")}</tbody></table></div></div>`}
-function tbl(rows){rows=rows.filter(r=>(!q||r.symbol.includes(q))&&(!cmp||r.compressed)&&(!pinOnly||pins.has(r.symbol)));
-if(!rows.length)return'<p class="mute">Nothing here right now.</p>';
-return `<div class="row"><button data-copy="${rows.map(r=>"NSE:"+r.symbol).join(",")}">Copy symbols</button></div><div class="scroll"><table><thead><tr><th></th><th>Symbol</th><th>Group</th><th>Close</th><th>1D %</th><th>Trigger</th><th>Stop</th><th>Risk %</th><th>2R</th><th>3R</th><th>Base</th><th>Pressure</th></tr></thead><tbody>${rows.map(r=>`<tr data-s="${esc(r.symbol)}" data-e="${r.status==="trigger"?r.close:r.trigger}" data-st="${r.stop}"><td><button class="pin" data-p="${esc(r.symbol)}">${pins.has(r.symbol)?"★":"☆"}</button></td><td><b>${esc(r.symbol)}</b></td><td>${esc(r.group)}</td><td>${f(r.close,2)}</td><td class="${cls(r.pct)}">${f(r.pct,2)}</td><td>${f(r.trigger,2)}</td><td>${f(r.stop,2)}</td><td>${f(r.risk)}</td><td>${f(r.t2,2)}</td><td>${f(r.t3,2)}</td><td><span class="chip ${r.compressed?"ok":""}">${r.compressed?"Compressed":"Loose"}</span>${r.quiet?'<span class="chip">Quiet Volume</span>':""} ${f(r.width)}% · ${r.bars} bars</td><td>${r.pressure}/4</td></tr>`).join("")}</tbody></table></div>`}
-function setups(){const S=D.setups[tf];
-return `<div class="row"><button class="${tf==="1d"?"on":""}" data-tf="1d">1D</button><button class="${tf==="1w"?"on":""}" data-tf="1w">1W</button><label><input type="checkbox" id="c1" ${cmp?"checked":""}>Compressed only</label><label><input type="checkbox" id="c2" ${pinOnly?"checked":""}>Pinned only</label><span class="mute">Click a row to plan the trade.</span></div>
-<div class="card"><h3>Triggers (${S.triggers.length})</h3>${tbl(S.triggers)}</div><div class="card"><h3>Setting Up (${S.setting_up.length})</h3>${tbl(S.setting_up)}</div><div class="card"><h3>Almost Ready</h3>${tbl(S.almost)}</div>`}
-function planner(){return `<div class="card"><div class="row"><label>Capital ₹<input id="p1" type="number" value="${P.cap}"></label><label>Risk %<input id="p2" type="number" step="0.1" value="${P.risk}"></label><label>Entry ₹<input id="p3" type="number" step="0.05" value="${P.entry}"></label><label>Stop ₹<input id="p4" type="number" step="0.05" value="${P.stop}"></label></div><div id="po" class="big"></div></div>`}
+return `<div class="card"><h3>All groups</h3><div class="scroll"><table><thead><tr><th>Group</th><th>Score</th><th>Status</th><th>Participation</th><th>Front-runners</th><th>1W %</th><th>1M %</th></tr></thead><tbody>${L.groups.filter(g=>!q||g.group.toUpperCase().includes(q)).map(g=>`<tr><td><b>${esc(g.group)}</b></td><td>${g.score}</td><td>${g.status}</td><td>${g.participation}</td><td>${g.front}/${g.n}</td><td class="${cls(g.r1w)}">${f(g.r1w)}</td><td class="${cls(g.r1m)}">${f(g.r1m)}</td></tr>`).join("")}</tbody></table></div></div>
+<div class="card"><h3>Front-runners</h3><div class="scroll"><table><thead><tr><th></th><th>Symbol</th><th>Group</th><th>RS</th><th>From high %</th><th>1W %</th><th>Setup</th></tr></thead><tbody>${L.front_runners.filter(x=>!q||x.symbol.includes(q)||x.group.toUpperCase().includes(q)).map(x=>`<tr><td><button class="pin" data-p="${esc(x.symbol)}">${pins.has(x.symbol)?"★":"☆"}</button></td><td><b>${esc(x.symbol)}</b></td><td>${esc(x.group)}</td><td>${x.rs}</td><td>${f(x.from_high)}</td><td class="${cls(x.r1w)}">${f(x.r1w)}</td><td>${esc(x.tag)}</td></tr>`).join("")}</tbody></table></div></div>`}
+function planner(){return `<div class="card"><h3>Quantity Planner</h3><div class="plan"><label>Capital (₹)<input id="p1" type="number" value="${P.cap}"></label><label>Risk per trade (%)<input id="p2" type="number" step="0.1" value="${P.risk}"></label><label>Entry (₹)<input id="p3" type="number" step="0.05" value="${P.entry}"></label><label>Stop (₹)<input id="p4" type="number" step="0.05" value="${P.stop}"></label></div><div class="res" id="po2"></div></div><p class="mute">Tip: click any stock card to fill entry and stop automatically.</p>`}
 function plan(){const c=+$("#p1").value,r=+$("#p2").value,e=+$("#p3").value,s=+$("#p4").value;P={cap:c,risk:r,entry:$("#p3").value,stop:$("#p4").value};const ps=e-s;
-$("#po").innerHTML=ps>0&&c>0&&r>0?(()=>{const n=Math.floor(c*r/100/ps);return `Quantity ${n} · Amount ₹${Math.round(n*e).toLocaleString("en-IN")} · Risk ₹${Math.round(n*ps).toLocaleString("en-IN")}<div class="mute">2R ₹${f(e+2*ps,2)} · 3R ₹${f(e+3*ps,2)}</div>`})():'<span class="mute">Enter an entry above the stop.</span>'}
+$("#po2").innerHTML=ps>0&&c>0&&r>0?(()=>{const n=Math.floor(c*r/100/ps);return `Quantity ${n}<div class="mute" style="font-size:14px;font-weight:400">Amount ₹${Math.round(n*e).toLocaleString("en-IN")} · Risk ₹${Math.round(n*ps).toLocaleString("en-IN")} · 2R ₹${f(e+2*ps,2)} · 3R ₹${f(e+3*ps,2)}</div>`})():'<span class="mute" style="font-size:14px;font-weight:400">Enter an entry above the stop.</span>'}
 function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
-if(!D){return}$("#app").innerHTML={overview,leaders,setups,planner}[tab]();if(tab==="planner"){["p1","p2","p3","p4"].forEach(i=>$("#"+i).oninput=plan);plan()}
-if(tab==="setups"){$("#c1").onchange=e=>{cmp=e.target.checked;render()};$("#c2").onchange=e=>{pinOnly=e.target.checked;render()}}}
+if(!D)return;$("#app").innerHTML={overview,compressed,setups,leaders,planner}[tab]();
+if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};
+if(tab==="planner"){["p1","p2","p3","p4"].forEach(i=>$("#"+i).oninput=plan);plan()}}
 document.addEventListener("click",e=>{const t=e.target;
-if(t.dataset.t){tab=t.dataset.t;return render()}
-if(t.dataset.tf){tf=t.dataset.tf;return render()}
-if(t.dataset.p){pins.has(t.dataset.p)?pins.delete(t.dataset.p):pins.add(t.dataset.p);savePins();return render()}
-if(t.dataset.copy){navigator.clipboard&&navigator.clipboard.writeText(t.dataset.copy);t.textContent="Copied";return}
-const tr=t.closest("tr[data-s]");if(tr){P.entry=tr.dataset.e;P.stop=tr.dataset.st;tab="planner";render()}});
+if(t.dataset.t){tab=t.dataset.t;scrollTo(0,0);return render()}
+if(t.dataset.tf){tf=t.dataset.tf;return render()}if(t.dataset.sub){sub=t.dataset.sub;return render()}
+if(t.dataset.p){e.stopPropagation();pins.has(t.dataset.p)?pins.delete(t.dataset.p):pins.add(t.dataset.p);save();return render()}
+if(t.dataset.copy){navigator.clipboard&&navigator.clipboard.writeText(t.dataset.copy);t.textContent="Copied ✓";return}
+const c=t.closest(".sc");if(c){P.entry=c.dataset.e;P.stop=c.dataset.st;tab="planner";render()}});
 fetch("data/data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{D=d;$("#stat").textContent=`Updated ${d.status.generated} · data to ${d.status.data_date} · ${d.status.symbols} stocks`;render()})
-.catch(()=>{$("#stat").textContent="Data not available yet. Run the workflow once.";render()});
+.catch(()=>{$("#app").innerHTML=empty("Data not available yet","Run the Scan and publish workflow once, then refresh.")});
 render();
 </script></body></html>
