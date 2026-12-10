@@ -33,12 +33,13 @@ def universe():
     return sorted(set(syms))
 
 
-def fetch(syms):
+def fetch(syms, interval="1d", period="2y", min_len=130, closed_minutes=0):
     frames = {}
+    now = pd.Timestamp.now(tz="Asia/Kolkata")
     for i in range(0, len(syms), 40):
         part = syms[i:i + 40]
         try:
-            d = yf.download([s + ".NS" for s in part], period="2y", interval="1d",
+            d = yf.download([s + ".NS" for s in part], period=period, interval=interval,
                             auto_adjust=False, group_by="ticker", progress=False, threads=True)
         except Exception:
             continue
@@ -46,8 +47,14 @@ def fetch(syms):
             try:
                 x = d[s + ".NS"].dropna(subset=["Close"])
                 x.columns = [str(c).lower() for c in x.columns]
-                if len(x) > 130:
-                    frames[s] = x[["open", "high", "low", "close", "volume"]]
+                x = x[["open", "high", "low", "close", "volume"]]
+                if closed_minutes and len(x):  # drop the bar that is still forming
+                    last = x.index[-1]
+                    last = last.tz_localize("Asia/Kolkata") if last.tzinfo is None else last
+                    if last + pd.Timedelta(minutes=closed_minutes) > now:
+                        x = x.iloc[:-1]
+                if len(x) > min_len:
+                    frames[s] = x
             except Exception:
                 pass
     return frames
@@ -135,7 +142,7 @@ def evaluate(sym, df, tf):
                 dist=round(dist, 2), width=round(base["width"], 2), bars=base["bars"],
                 ratio=round(base["ratio"], 2), compressed=bool(compressed),
                 quiet=bool(base["quiet"]), pressure=pressure, failed=failed,
-                from_high=round((close / d.high.tail(252).max() - 1) * 100, 1))
+                from_high=round((close / d.high.tail(252).max() - 1) * 100, 1) if tf in ("1d", "1w") else None)
 
 
 def group_table(frames, grp, tags, lag=0):
@@ -230,6 +237,49 @@ def gauge(df):
                 front=int(df.front.sum()), universe=len(df))
 
 
+def bucket(res):
+    return dict(
+        triggers=sorted([r for r in res if r["status"] == "trigger"],
+                        key=lambda r: (not r["compressed"], -r["pressure"], -r["pct"])),
+        setting_up=sorted([r for r in res if r["status"] == "setting_up"],
+                          key=lambda r: (not r["compressed"], -r["pressure"], r["dist"])),
+        almost=sorted([r for r in res if r["status"] == "almost"],
+                      key=lambda r: (len(r["failed"]), -r["pressure"]))[:20])
+
+
+def dump(name, data):
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).write_text(json.dumps(
+        data, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+
+
+def intraday():
+    syms = set(universe())
+    try:
+        daily = json.loads((OUT / "data.json").read_text())
+        syms |= {x["symbol"] for x in daily["leadership"]["front_runners"]}
+    except Exception:
+        pass
+    syms = sorted(syms)
+    grp = json.loads((OUT / "groups_cache.json").read_text()) if (OUT / "groups_cache.json").exists() else {}
+    out = {}
+    for tf in ("15m", "5m"):
+        c = CFG["tf"][tf]
+        frames = fetch(syms, interval=c["interval"], period=c["period"], min_len=c["min_bars"],
+                       closed_minutes=c["minutes"])
+        res = []
+        for s, d in frames.items():
+            x = evaluate(s, d, tf)
+            if x:
+                x["group"] = grp.get(s, "Unclassified")
+                res.append(x)
+        out[tf] = bucket(res)
+        print(tf, "symbols:", len(frames), "triggers:", len(out[tf]["triggers"]),
+              "setting up:", len(out[tf]["setting_up"]))
+    now = dt.datetime.now(IST)
+    dump("intraday.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), symbols=len(syms), setups=out))
+
+
 def main():
     syms = universe()
     frames = fetch(syms)
@@ -242,13 +292,7 @@ def main():
             if x:
                 x["group"] = grp.get(s, "Unclassified")
                 res.append(x)
-        setups[tf] = dict(
-            triggers=sorted([r for r in res if r["status"] == "trigger"],
-                            key=lambda r: (not r["compressed"], -r["pressure"], -r["pct"])),
-            setting_up=sorted([r for r in res if r["status"] == "setting_up"],
-                              key=lambda r: (not r["compressed"], -r["pressure"], r["dist"])),
-            almost=sorted([r for r in res if r["status"] == "almost"],
-                          key=lambda r: (len(r["failed"]), -r["pressure"]))[:20])
+        setups[tf] = bucket(res)
     for k, label in (("triggers", "Trigger"), ("setting_up", "Setting Up")):
         for r in setups["1d"][k]:
             tags[r["symbol"]] = label
@@ -267,4 +311,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    intraday() if "intraday" in sys.argv[1:] else main()
