@@ -181,6 +181,8 @@ def evaluate(sym, df, tf):
     entry = close if broke else level
     stop = base["low"]
     risk = (entry - stop) / entry * 100 if entry > stop > 0 else 0
+    avg_vol = d.volume.iloc[i - 20:i].mean()
+    vol_x = float(r.volume / avg_vol) if avg_vol > 0 else 0.0
     pressure = int(base["ratio"] <= 0.85) + int(base["width"] <= c["max_width"] * 0.8) \
         + int(base["quiet"]) + int(base["hug"])
     return dict(symbol=sym, tf=tf, status=status, close=round(close, 2),
@@ -190,7 +192,8 @@ def evaluate(sym, df, tf):
                 t3=round(entry + 3 * (entry - stop), 2) if risk else None,
                 dist=round(dist, 2), width=round(base["width"], 2), bars=base["bars"],
                 ratio=round(base["ratio"], 2), compressed=bool(compressed),
-                quiet=bool(base["quiet"]), pressure=pressure, failed=failed,
+                quiet=bool(base["quiet"]), vol_x=round(vol_x, 2),
+                vol_break=bool(vol_x >= R.get("vol_break", 1.5)), pressure=pressure, failed=failed,
                 from_high=round((close / d.high.tail(252).max() - 1) * 100, 1) if tf in ("1d", "1w") else None)
 
 
