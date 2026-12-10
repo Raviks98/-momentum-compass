@@ -22,6 +22,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
           git add docs/data/backtest.json
+          git add docs/data/momentum_bt.json || true
           git diff --cached --quiet && exit 0
           git commit -m "Results Lab data"
           for i in 1 2 3; do git pull --rebase && git push && break || sleep 5; done
