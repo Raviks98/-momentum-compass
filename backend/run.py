@@ -1,0 +1,237 @@
+"""Momentum Compass backend: leadership board, base-breakout scan, market gauge."""
+import json
+import datetime as dt
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import requests
+import yaml
+import yfinance as yf
+
+ROOT = Path(__file__).resolve().parent.parent
+CFG = yaml.safe_load((ROOT / "config/settings.yaml").read_text())
+OUT = ROOT / "docs/data"
+R, L = CFG["rules"], CFG["leadership"]
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+
+def universe():
+    syms = []
+    try:
+        txt = requests.get(CFG["fno_url"], headers={"User-Agent": "Mozilla/5.0"}, timeout=20).text
+        for line in txt.splitlines()[1:]:
+            p = [x.strip() for x in line.split(",")]
+            if len(p) > 2 and p[1] and p[1] != "SYMBOL" and "NIFTY" not in p[1] and p[2].isdigit():
+                syms.append(p[1])
+    except Exception:
+        pass
+    extra = ROOT / "config/symbols.txt"
+    if extra.exists():
+        syms += extra.read_text().split()
+    if len(syms) < 50:
+        syms += CFG["fallback"]
+    return sorted(set(syms))
+
+
+def fetch(syms):
+    frames = {}
+    for i in range(0, len(syms), 40):
+        part = syms[i:i + 40]
+        try:
+            d = yf.download([s + ".NS" for s in part], period="2y", interval="1d",
+                            auto_adjust=False, group_by="ticker", progress=False, threads=True)
+        except Exception:
+            continue
+        for s in part:
+            try:
+                x = d[s + ".NS"].dropna(subset=["Close"])
+                x.columns = [str(c).lower() for c in x.columns]
+                if len(x) > 130:
+                    frames[s] = x[["open", "high", "low", "close", "volume"]]
+            except Exception:
+                pass
+    return frames
+
+
+def groups(syms):
+    path = OUT / "groups_cache.json"
+    cache = json.loads(path.read_text()) if path.exists() else {}
+    for s in [s for s in syms if s not in cache][: L["lookups_per_run"]]:
+        try:
+            ind = yf.Ticker(s + ".NS").info.get("industry")
+            if ind:
+                cache[s] = ind
+        except Exception:
+            pass
+    OUT.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(cache))
+    return cache
+
+
+def ema(s, n):
+    return s.ewm(span=n, adjust=False).mean()
+
+
+def weekly(df):
+    return df.resample("W-FRI").agg({"open": "first", "high": "max", "low": "min",
+                                     "close": "last", "volume": "sum"}).dropna()
+
+
+def evaluate(sym, df, tf):
+    c = CFG["tf"][tf]
+    n = c["lookback"]
+    if len(df) < max(c["min_bars"], n + R["baseline"] + 2):
+        return None
+    d = df.copy()
+    for k in (9, 21, 50, 200):
+        d[f"e{k}"] = ema(d.close, k)
+    d["rng"] = d.high - d.low
+    i = len(d) - 1
+    r = d.iloc[i]
+    close = r.close
+    trend = (r.e9 > r.e21 > r.e50 > r.e200) if c["stack"] else (close > r.e50 > r.e200)
+    rising = r.e21 > d.e21.iloc[i - c["rise"]] and r.e50 > d.e50.iloc[i - c["rise"]]
+    level = d.high.iloc[i - n:i].max()
+    broke = close > level
+    fresh = not any(d.close.iloc[j] > d.high.iloc[j - n:j].max() for j in range(i - R["fresh"], i))
+    ext = (close - r.e21) / r.e21 * 100
+    strong = r.rng > 0 and (close - r.low) / r.rng >= R["strong_close"]
+    base = None
+    for kk in range(c["base_bars"], R["min_base"] - 1, -1):
+        w = d.iloc[i - kk:i]
+        pre = d.iloc[i - kk - R["baseline"]:i - kk]
+        cand = dict(bars=kk, low=w.low.min(), width=(w.high.max() - w.low.min()) / close * 100,
+                    ratio=w.rng.mean() / pre.rng.mean() if pre.rng.mean() > 0 else 9,
+                    quiet=w.volume.mean() < pre.volume.mean(),
+                    hug=((w.close - w.e9).abs() / w.e9 * 100 <= 1).mean() >= 0.6)
+        base = base or cand
+        if cand["width"] <= c["max_width"] and cand["ratio"] < R["compress_max"]:
+            base = cand
+            break
+    compressed = base["width"] <= c["max_width"] and base["ratio"] < R["compress_max"]
+    checks = {"trend": trend, "rising": rising, "trigger": broke, "fresh": fresh,
+              "not_extended": ext <= c["max_ext"], "strong_close": strong}
+    if c["need_base"]:
+        checks["base"] = compressed
+    failed = [k for k, v in checks.items() if not v]
+    dist = (level - close) / close * 100
+    if not failed:
+        status = "trigger"
+    elif (not broke and all(v for k, v in checks.items() if k != "trigger")
+          and compressed and 0 <= dist <= R["setup_dist"]):
+        status = "setting_up"
+    else:
+        status = "almost"
+    entry = close if broke else level
+    stop = base["low"]
+    risk = (entry - stop) / entry * 100 if entry > stop > 0 else 0
+    pressure = int(base["ratio"] <= 0.85) + int(base["width"] <= c["max_width"] * 0.8) \
+        + int(base["quiet"]) + int(base["hug"])
+    return dict(symbol=sym, tf=tf, status=status, close=round(close, 2),
+                pct=round((close / d.close.iloc[-2] - 1) * 100, 2), trigger=round(level, 2),
+                stop=round(stop, 2), risk=round(risk, 2),
+                t2=round(entry + 2 * (entry - stop), 2) if risk else None,
+                t3=round(entry + 3 * (entry - stop), 2) if risk else None,
+                dist=round(dist, 2), width=round(base["width"], 2), bars=base["bars"],
+                ratio=round(base["ratio"], 2), compressed=bool(compressed),
+                quiet=bool(base["quiet"]), pressure=pressure, failed=failed,
+                from_high=round((close / d.high.tail(252).max() - 1) * 100, 1))
+
+
+def leadership(frames, grp, tags):
+    rows = []
+    for s, d in frames.items():
+        cl = d.close
+        ret = lambda k: cl.iloc[-1] / cl.iloc[-1 - k] - 1
+        parts = [(w, ret(k)) for k, w in ((63, .4), (126, .2), (189, .2), (252, .2)) if len(cl) > k]
+        e50, e200 = ema(cl, 50).iloc[-1], ema(cl, 200).iloc[-1]
+        rows.append(dict(symbol=s, group=grp.get(s, "Unclassified"), close=cl.iloc[-1],
+                         blend=sum(w * x for w, x in parts) / sum(w for w, _ in parts),
+                         from_high=(cl.iloc[-1] / d.high.tail(252).max() - 1) * 100,
+                         above50=cl.iloc[-1] > e50, stack=cl.iloc[-1] > e50 > e200,
+                         r1d=ret(1) * 100, r1w=ret(5) * 100, r1m=ret(21) * 100,
+                         rising=cl.iloc[-1] > cl.iloc[-11],
+                         value=(cl * d.volume).tail(20).median() / 1e7))
+    df = pd.DataFrame(rows)
+    df = df[df.value >= L["min_value_cr"]].copy()
+    df["rs"] = (df.blend.rank(pct=True) * 98 + 1).round().astype(int)
+    df["front"] = (df.rs >= L["rs_min"]) & (df.from_high >= -L["within_pct"]) & df.stack
+    df["near"] = df.from_high >= -L["near_high_pct"]
+    df["tag"] = df.symbol.map(tags).fillna("")
+    g = df[df.group != "Unclassified"].groupby("group").agg(
+        n=("symbol", "size"), front=("front", "sum"), near=("near", "mean"), up=("rising", "mean"),
+        above50=("above50", "mean"), r1d=("r1d", "median"), r1w=("r1w", "median"),
+        r1m=("r1m", "median"), dist=("from_high", "median"))
+    g = g[g.n >= L["min_group"]].copy()
+    W = L["weights"]
+    pr = lambda col: g[col].rank(pct=True) * 100
+    g["score"] = sum(W[k] * pr(k) for k in W).round().astype(int)
+    g["status"] = np.where(g.front >= L["surging"], "Surging", np.where(g.front >= 1, "Emerging", "Dormant"))
+    g["part"] = np.where(g.above50 >= .6, "broad", np.where(g.above50 >= .35, "partial", "narrow"))
+    out = []
+    for name, r in g.sort_values("score", ascending=False).iterrows():
+        m = df[df.group == name].sort_values(["front", "r1w"], ascending=False).head(5)
+        out.append(dict(group=name, score=int(r.score), status=r.status, participation=r.part,
+                        n=int(r.n), front=int(r.front), near=round(r.near * 100),
+                        above50=round(r.above50 * 100), r1d=round(r.r1d, 1), r1w=round(r.r1w, 1),
+                        r1m=round(r.r1m, 1),
+                        standouts=[dict(symbol=x.symbol, rs=int(x.rs), r1w=round(x.r1w, 1),
+                                        from_high=round(x.from_high, 1), front=bool(x.front),
+                                        tag=x.tag) for x in m.itertuples()]))
+    fr = df[df.front].sort_values("rs", ascending=False)
+    fronts = [dict(symbol=x.symbol, group=x.group, rs=int(x.rs), from_high=round(x.from_high, 1),
+                   r1w=round(x.r1w, 1), tag=x.tag) for x in fr.itertuples()]
+    return df, out, fronts
+
+
+def gauge(df):
+    up, dn = int((df.r1w >= 4).sum()), int((df.r1w <= -4).sum())
+    ratio = up / max(dn, 1)
+    stance, size = "Stand Aside", 0.0
+    for th, name, m in CFG["gauge"]:
+        if ratio >= th:
+            stance, size = name, m
+            break
+    return dict(stance=stance, size=size, ratio=round(ratio, 2), up=up, down=dn,
+                above50=round(df.above50.mean() * 100), near_high=int(df.near.sum()),
+                front=int(df.front.sum()), universe=len(df))
+
+
+def main():
+    syms = universe()
+    frames = fetch(syms)
+    grp = groups(list(frames))
+    setups, tags = {}, {}
+    for tf in ("1d", "1w"):
+        res = []
+        for s, d in frames.items():
+            x = evaluate(s, d if tf == "1d" else weekly(d), tf)
+            if x:
+                x["group"] = grp.get(s, "Unclassified")
+                res.append(x)
+        setups[tf] = dict(
+            triggers=sorted([r for r in res if r["status"] == "trigger"],
+                            key=lambda r: (not r["compressed"], -r["pressure"], -r["pct"])),
+            setting_up=sorted([r for r in res if r["status"] == "setting_up"],
+                              key=lambda r: (not r["compressed"], -r["pressure"], r["dist"])),
+            almost=sorted([r for r in res if r["status"] == "almost"],
+                          key=lambda r: (len(r["failed"]), -r["pressure"]))[:20])
+    for k, label in (("triggers", "Trigger"), ("setting_up", "Setting Up")):
+        for r in setups["1d"][k]:
+            tags[r["symbol"]] = label
+    df, board, fronts = leadership(frames, grp, tags)
+    now = dt.datetime.now(IST)
+    data = dict(
+        status=dict(generated=now.strftime("%d %b %Y, %H:%M IST"), symbols=len(frames),
+                    data_date=max(d.index[-1] for d in frames.values()).strftime("%d %b %Y")
+                    if frames else "-"),
+        market=gauge(df), leadership=dict(board=board[:L["board"]], groups=board, front_runners=fronts),
+        setups=setups)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "data.json").write_text(json.dumps(
+        data, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+    print("symbols:", len(frames), "groups:", len(board), "front-runners:", len(fronts))
+
+
+if __name__ == "__main__":
+    main()

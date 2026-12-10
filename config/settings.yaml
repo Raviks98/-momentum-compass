@@ -1,0 +1,17 @@
+fno_url: https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv
+fallback: [RELIANCE, TCS, HDFCBANK, INFY, ICICIBANK, SBIN, BHARTIARTL, LT, AXISBANK, ITC, SUNPHARMA, TITAN, MARUTI, NTPC, TATASTEEL, BEL, HAL, DIVISLAB, TRENT, DLF, ABB, SIEMENS, POLYCAB, DIXON, PERSISTENT, COFORGE, AUROPHARMA, BANKBARODA, PFC, RECLTD, DEEPAKNTR, NAVINFLUOR, BHEL, MAZDOCK]
+rules: {baseline: 30, strong_close: 0.70, compress_max: 1.05, fresh: 5, min_base: 3, setup_dist: 2.0}
+tf:
+  1d: {min_bars: 120, lookback: 60, rise: 5, max_ext: 13, base_bars: 10, max_width: 6, stack: false, need_base: false}
+  1w: {min_bars: 60, lookback: 26, rise: 4, max_ext: 25, base_bars: 6, max_width: 12, stack: false, need_base: false}
+leadership:
+  min_value_cr: 2
+  rs_min: 94
+  within_pct: 15
+  near_high_pct: 10
+  min_group: 3
+  board: 7
+  surging: 3
+  lookups_per_run: 80
+  weights: {near: 0.25, r1w: 0.25, up: 0.20, r1d: 0.10, r1m: 0.10, dist: 0.10}
+gauge: [[3.0, Full Size, 1.0], [1.5, Reduced, 0.5], [0.8, Defensive, 0.25]]
