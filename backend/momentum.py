@@ -33,8 +33,12 @@ def _wilder(s, n=14):
     return s.ewm(alpha=1 / n, adjust=False).mean()
 
 
-def signals(df):
-    """Returns a frame with one boolean column per rule, plus 'sig' (all pass) and helper numbers."""
+def signals(df, repaint=False):
+    """Returns a frame with one boolean column per rule, plus 'sig' (all pass) and helper numbers.
+
+    repaint=False: weekly values use only what was known on that day (the week still forming).
+    repaint=True: weekly values use the whole week up to the latest data, which is how the shared screen draws its past days.
+    """
     c, h, l, v = df.close, df.high, df.low, df.volume
     pv = (c * v).rolling(20).sum()
     vw = pv / v.rolling(20).sum()
@@ -55,15 +59,16 @@ def signals(df):
     prev_c = wc.shift(1).reindex(wk).values
     pag = ag.shift(1).reindex(wk).values
     pal = al.shift(1).reindex(wk).values
-    ch = c.values - prev_c
+    cw = c.groupby(wk).transform("last").values if repaint else c.values
+    ch = cw - prev_c
     g = (pag * 13 + np.maximum(ch, 0)) / 14
     ls = (pal * 13 + np.maximum(-ch, 0)) / 14
     with np.errstate(divide="ignore", invalid="ignore"):
         wrsi = pd.Series(100 - 100 / (1 + g / ls), index=df.index)
     s19 = wc.rolling(19).sum().shift(1).reindex(wk).values
     q19 = (wc ** 2).rolling(19).sum().shift(1).reindex(wk).values
-    mean = (s19 + c.values) / 20
-    var = np.maximum((q19 + c.values ** 2) / 20 - mean ** 2, 0)
+    mean = (s19 + cw) / 20
+    var = np.maximum((q19 + cw ** 2) / 20 - mean ** 2, 0)
     bbup = pd.Series(mean + 2 * np.sqrt(var), index=df.index)
     out = pd.DataFrame(index=df.index)
     out["cross"] = cross.fillna(False)
@@ -71,7 +76,7 @@ def signals(df):
     out["di"] = (dip > dim).fillna(False)
     out["vol"] = volr.fillna(False)
     out["wrsi"] = (wrsi > 60).fillna(False)
-    out["wbb"] = (c > bbup).fillna(False)
+    out["wbb"] = pd.Series(cw > bbup.values, index=df.index).fillna(False)
     out["sig"] = out[KEYS].all(axis=1)
     out["wrsi_v"], out["bb_v"], out["vw"] = wrsi, bbup, vw
     return out
@@ -306,3 +311,31 @@ def ledger_update(path, today_rows, frames, final, now_str, today_syms):
     led.sort(key=lambda e: (e["b"], e["s"]))
     path.write_text(json.dumps(led, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     return led
+
+
+def screen_view(frames, grp, strength, sessions=10):
+    """Signals for the last sessions drawn the way the shared screen draws them (weekly values from the whole week)."""
+    rs = strength.get("rs", {})
+    rows = []
+    for s, d in frames.items():
+        if len(d) < LIVE_MIN:
+            continue
+        try:
+            g = signals(d, repaint=True)
+        except Exception:
+            continue
+        n = len(d)
+        val = float((d.close * d.volume).tail(20).median() / 1e7)
+        for k in range(max(1, n - sessions), n):
+            if not g.sig.iloc[k]:
+                continue
+            e, st = float(d.close.iloc[k]), float(d.low.iloc[k])
+            risk = e - st
+            if risk <= 0:
+                continue
+            stt, best, nr, _ = _track(d, k, e, st, risk) if k < n - 1 else ("trigger", 0, 0.0, k)
+            rows.append(dict(symbol=s, bar=str(d.index[k].date()), close=e, stop=st, risk=risk / e * 100, t1=e + risk,
+                             t2=e + 2 * risk, t3=e + 3 * risk, group=grp.get(s, "Unclassified"), rs=rs.get(s),
+                             thin=val < 2, status=stt, best=best, now_r=float(nr), age=n - 1 - k))
+    rows.sort(key=lambda r: (r["age"], -(r["rs"] or 0)))
+    return rows

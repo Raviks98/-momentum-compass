@@ -455,6 +455,10 @@ def main():
             mc["captured"] = ml[-400:]
         except Exception as ex:
             print("momentum ledger skipped:", ex)
+        try:
+            mc["screen"] = momentum.screen_view(frames, grp, strength)
+        except Exception as ex:
+            print("screen view skipped:", ex)
         dump("momentum.json", mc)
         print("momentum cross today:", len(mc["today"]), "recent:", len(mc["recent"]))
     except Exception as ex:
