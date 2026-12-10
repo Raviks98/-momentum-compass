@@ -133,16 +133,21 @@ def weekly(df):
                                      "close": "last", "volume": "sum"}).dropna()
 
 
-def evaluate(sym, df, tf):
-    c = CFG["tf"][tf]
-    n = c["lookback"]
-    if len(df) < max(c["min_bars"], n + R["baseline"] + 2):
-        return None
+def prep(df):
     d = df.copy()
     for k in (9, 21, 50, 200):
         d[f"e{k}"] = ema(d.close, k)
     d["rng"] = d.high - d.low
-    i = len(d) - 1
+    return d
+
+
+def evaluate(sym, df, tf, i=None, prepared=False):
+    c = CFG["tf"][tf]
+    n = c["lookback"]
+    if len(df) < max(c["min_bars"], n + R["baseline"] + 2):
+        return None
+    d = df if prepared else prep(df)
+    i = len(d) - 1 if i is None else i
     r = d.iloc[i]
     close = r.close
     trend = (r.e9 > r.e21 > r.e50 > r.e200) if c["stack"] else (close > r.e50 > r.e200)
@@ -194,7 +199,34 @@ def evaluate(sym, df, tf):
                 ratio=round(base["ratio"], 2), compressed=bool(compressed),
                 quiet=bool(base["quiet"]), vol_x=round(vol_x, 2),
                 vol_break=bool(vol_x >= R.get("vol_break", 1.5)), pressure=pressure, failed=failed,
-                from_high=round((close / d.high.tail(252).max() - 1) * 100, 1) if tf in ("1d", "1w") else None)
+                from_high=round((close / d.high.iloc[max(0, i - 251):i + 1].max() - 1) * 100, 1)
+                if tf in ("1d", "1w") else None)
+
+
+def alive(sym, df, tf):
+    """Most recent fresh breakout whose stop and 2R target have both not been touched since."""
+    c = CFG["tf"][tf]
+    if len(df) < max(c["min_bars"], c["lookback"] + R["baseline"] + 2):
+        return None
+    d = prep(df)
+    last = len(d) - 1
+    for age in range(0, c.get("alive_bars", 10) + 1):
+        j = last - age
+        if j <= c["lookback"] + R["baseline"]:
+            break
+        x = evaluate(sym, d, tf, i=j, prepared=True)
+        if not x or x["status"] != "trigger" or not x["risk"]:
+            continue
+        path = d.iloc[j + 1:]
+        if len(path) and ((path.low <= x["stop"]).any() or (path.high >= x["t2"]).any()):
+            continue
+        entry, stop, cur = x["close"], x["stop"], float(d.close.iloc[-1])
+        ts = d.index[j]
+        x.update(age=age, entry=entry, now=round(cur, 2), now_r=round((cur - entry) / (entry - stop), 2),
+                 now_pct=round((cur / entry - 1) * 100, 2),
+                 when=ts.strftime("%d %b") if tf in ("1d", "1w") else ts.strftime("%d %b %H:%M"))
+        return x
+    return None
 
 
 def group_table(frames, grp, tags, lag=0):
@@ -320,13 +352,18 @@ def intraday():
         c = CFG["tf"][tf]
         frames = fetch(syms, interval=c["interval"], period=c["period"], min_len=c["min_bars"],
                        closed_minutes=c["minutes"])
-        res = []
+        res, live = [], []
         for s, d in frames.items():
             x = evaluate(s, d, tf)
             if x:
                 x["group"] = grp.get(s, "Unclassified")
                 res.append(x)
+            y = alive(s, d, tf)
+            if y:
+                y["group"] = grp.get(s, "Unclassified")
+                live.append(y)
         out[tf] = bucket(res)
+        out[tf]["breakouts"] = sorted(live, key=lambda r: (r["age"], -r["now_r"]))
         print(tf, "symbols:", len(frames), "triggers:", len(out[tf]["triggers"]),
               "setting up:", len(out[tf]["setting_up"]))
     now = dt.datetime.now(IST)
@@ -342,15 +379,21 @@ def main():
     grp = groups(sorted(liquid))
     setups, tags = {}, {}
     for tf in ("1d", "1w"):
-        res = []
+        res, live = [], []
         for s, d in frames.items():
             if s not in liquid:
                 continue
-            x = evaluate(s, d if tf == "1d" else weekly(d), tf)
+            dd = d if tf == "1d" else weekly(d)
+            x = evaluate(s, dd, tf)
             if x:
                 x["group"] = grp.get(s, "Unclassified")
                 res.append(x)
+            y = alive(s, dd, tf)
+            if y:
+                y["group"] = grp.get(s, "Unclassified")
+                live.append(y)
         setups[tf] = bucket(res)
+        setups[tf]["breakouts"] = sorted(live, key=lambda r: (r["age"], -r["now_r"]))
     for k, label in (("triggers", "Trigger"), ("setting_up", "Setting Up")):
         for r in setups["1d"][k]:
             tags[r["symbol"]] = label
