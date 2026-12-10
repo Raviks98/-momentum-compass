@@ -4,6 +4,8 @@ rules: {baseline: 30, strong_close: 0.70, compress_max: 1.05, fresh: 5, min_base
 tf:
   1d: {min_bars: 120, lookback: 60, rise: 5, max_ext: 13, base_bars: 10, max_width: 6, stack: false, need_base: false}
   1w: {min_bars: 60, lookback: 26, rise: 4, max_ext: 25, base_bars: 6, max_width: 12, stack: false, need_base: false}
+  15m: {min_bars: 210, lookback: 40, rise: 10, max_ext: 3, base_bars: 12, max_width: 1.5, stack: true, need_base: true, interval: 15m, period: 60d, minutes: 15}
+  5m: {min_bars: 210, lookback: 60, rise: 10, max_ext: 2, base_bars: 12, max_width: 1.0, stack: true, need_base: true, interval: 5m, period: 30d, minutes: 5}
 leadership:
   min_value_cr: 2
   rs_min: 94
