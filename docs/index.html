@@ -43,6 +43,9 @@ label{display:flex;gap:6px;align-items:center;cursor:pointer}
 table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mute);font-size:12px}.scroll{overflow-x:auto}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:18px}
 @media(max-width:600px){header input{width:100%}.stance{font-size:24px}}
+.v{font-weight:700}.v.Improving{color:var(--good)}.v.Weakening{color:var(--bad)}.v.Steady,.v.New{color:var(--mute)}
+.chip.up{background:rgba(15,157,107,.14);color:var(--good)}.chip.dn{background:rgba(214,69,69,.14);color:var(--bad)}.chip.warn{background:rgba(217,138,20,.16);color:var(--warn)}
+.story{font-size:15px;line-height:1.6}.story p{margin:0 0 8px}td.r,th.r{text-align:right}
 </style></head><body>
 <header><div><div class="logo">Momentum Compass</div><div class="sub" id="stat">Loading…</div></div><span style="flex:1"></span><input id="q" placeholder="Search symbol or group"><button class="ib" id="th">Theme</button></header>
 <nav id="nav"></nav><main id="app"></main>
@@ -53,7 +56,7 @@ const f=(v,d=1)=>v==null?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
 let D,tab="overview",tf="1d",sub="setting_up",q="",sort="pressure",pinOnly=false,pins=new Set(),P={cap:500000,risk:1,entry:"",stop:""};
 try{pins=new Set(JSON.parse(localStorage.getItem("mc-pins")||"[]"))}catch(e){}
 const save=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
-const tabs=[["overview","Overview"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["leaders","Leaders"],["planner","Quantity Planner"]];
+const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["leaders","Leaders"],["planner","Quantity Planner"]];
 function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("mc-theme",t)}catch(e){}}
 let t0=null;try{t0=localStorage.getItem("mc-theme")}catch(e){}
 theme(t0||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
@@ -73,14 +76,24 @@ function sc(r){return `<div class="sc" data-s="${esc(r.symbol)}" data-e="${r.sta
 function cards(rows,msg){rows=rows.filter(r=>hit(r)&&(!pinOnly||pins.has(r.symbol))).sort(sorters[sort]);
 return rows.length?`<div class="bar"><span class="mute">${rows.length} stocks</span><button class="ib" style="background:var(--acc);border:0" data-copy="${rows.map(r=>"NSE:"+r.symbol).join(",")}">Copy for TradingView</button></div><div class="grid">${rows.map(sc).join("")}</div>`:empty("Nothing here right now",msg||"Check again after the next scan.")}
 function controls(extra=""){return `<div class="bar"><div class="seg"><button class="${tf==="1d"?"on":""}" data-tf="1d">Daily</button><button class="${tf==="1w"?"on":""}" data-tf="1w">Weekly</button></div>${extra}<select id="so"><option value="pressure">Sort: Pressure</option><option value="close">Sort: Closest to trigger</option><option value="risk">Sort: Lowest risk</option><option value="move">Sort: Today's move</option></select><label><input type="checkbox" id="po" ${pinOnly?"checked":""}>Pinned only</label></div>`}
+const arrow=g=>g.prev_rank==null?"":g.rank_chg>0?`<span class="chip up">▲ ${g.rank_chg}</span>`:g.rank_chg<0?`<span class="chip dn">▼ ${-g.rank_chg}</span>`:`<span class="chip">• 0</span>`;
+const pts=v=>`<span class="${cls(v)}">${v>0?"+":""}${v}</span>`;
+function story(g){return `<b>${esc(g.group)}</b> is ranked <b>${g.rank} of ${g.total}</b> groups`+(g.prev_rank!=null?`, ${g.rank_chg>0?"up "+g.rank_chg+" places":g.rank_chg<0?"down "+(-g.rank_chg)+" places":"unchanged"} over the last 5 sessions (from ${g.prev_rank}). `:". ")+`${g.above50}% of its stocks sit above their 50-day average (${g.above50_chg>=0?"+":""}${g.above50_chg} pts) and ${g.near}% are near a 52-week high (${g.near_chg>=0?"+":""}${g.near_chg} pts). Median RS is ${g.rs_med}, and its staying power reads <b>${g.staying}</b>.`}
+let tv="Improving";
+function themes(){const all=D.leadership.groups;let rows=all.filter(g=>tv==="All"||g.verdict===tv).filter(g=>!q||g.group.toUpperCase().includes(q));
+rows=rows.slice().sort((a,b)=>a.rank-b.rank);const lead=all.filter(g=>g.verdict==="Improving").sort((a,b)=>a.rank-b.rank).slice(0,2);
+return `<h2 style="margin-top:0">Theme Tracker</h2><p class="mute">Where each industry group ranks among all groups now, compared with 5 sessions ago.</p>
+<div class="card story">${lead.length?lead.map(g=>`<p>${story(g)}</p>`).join(""):'<p class="mute">No group is clearly improving today.</p>'}</div>
+<div class="bar"><div class="seg">${["Improving","Steady","Weakening","All"].map(k=>`<button class="${tv===k?"on":""}" data-tv="${k}">${k}</button>`).join("")}</div><span class="mute">${rows.length} groups</span></div>
+<div class="card"><div class="scroll"><table><thead><tr><th>Group</th><th>Trend</th><th class="r">Rank (5 sessions ago → now)</th><th class="r">Above 50-day avg (pts)</th><th class="r">Near 52-week high (pts)</th><th class="r">Median RS</th><th>Staying power</th></tr></thead><tbody>${rows.length?rows.map(g=>`<tr><td><b>${esc(g.group)}</b></td><td class="v ${g.verdict}">${g.verdict}</td><td class="r">${g.prev_rank??"-"} → ${g.rank} <span class="mute">of ${g.total}</span> ${arrow(g)}</td><td class="r">${g.above50}% ${pts(g.above50_chg)}</td><td class="r">${g.near}% ${pts(g.near_chg)}</td><td class="r">${g.rs_med}</td><td><span class="chip ${g.staying==="Holding"?"ok":"warn"}">${g.staying}</span></td></tr>`).join(""):`<tr><td colspan="7" class="mute">No groups in this view.</td></tr>`}</tbody></table></div></div>`}
 function overview(){const m=D.market,b=D.leadership.board,S=D.setups[tf];
 const col={"Full Size":"var(--good)","Reduced":"var(--warn)","Defensive":"#e0702a","Stand Aside":"var(--bad)"}[m.stance]||"var(--acc)";
 const comp=[...S.triggers,...S.setting_up].filter(r=>r.compressed).sort(sorters.pressure).slice(0,6);
 return `<div class="card hero" style="--st:${col}"><div><div class="mute">Thrust Gauge</div><div class="stance">${esc(m.stance)}</div><div class="mute">Suggested size ${m.size*100}% of normal</div></div>
 <div class="stats"><div class="stat"><span class="mute">Up vs down movers</span><b>${m.ratio}</b><span class="mute">${m.up} up · ${m.down} down</span></div><div class="stat"><span class="mute">Above 50-day avg</span><b>${m.above50}%</b></div><div class="stat"><span class="mute">Near 52-week high</span><b>${m.near_high}</b><span class="mute">of ${m.universe}</span></div><div class="stat"><span class="mute">Front-runners</span><b>${m.front}</b></div></div></div>
 <h2>Compressed bases to watch</h2>${comp.length?`<div class="grid">${comp.map(sc).join("")}</div><p><button class="ib" style="background:var(--acc);border:0" data-t="compressed">See all compressed bases →</button></p>`:empty("No compressed bases right now","They will appear here after the next scan.")}
-<h2>Leadership Board</h2>${b.length?b.map((g,i)=>`<div class="card"><div class="rank"><div class="num">${i+1}</div><div style="flex:1"><b style="font-size:16px">${esc(g.group)}</b><div class="mute">${g.front} of ${g.n} front-runners · ${g.near}% near 52-week high</div></div><span class="chip ok">Score ${g.score}</span></div>
-<div class="meter"><i style="width:${g.score}%"></i></div><span class="chip hot">${g.status}</span><span class="chip">Participation ${g.participation}</span><span class="chip">1D <span class="${cls(g.r1d)}">${f(g.r1d)}%</span></span><span class="chip">1W <span class="${cls(g.r1w)}">${f(g.r1w)}%</span></span><span class="chip">1M <span class="${cls(g.r1m)}">${f(g.r1m)}%</span></span>
+<h2>Leadership Board</h2>${b.length?b.map((g,i)=>`<div class="card"><div class="rank"><div class="num">${i+1}</div><div style="flex:1"><b style="font-size:16px">${esc(g.group)}</b><div class="mute">${g.front} of ${g.n} front-runners · ${g.near}% near 52-week high</div></div><span class="chip">#${g.rank} of ${g.total}</span>${arrow(g)}<span class="chip ok">Score ${g.score}</span></div>
+<div class="meter"><i style="width:${g.score}%"></i></div><span class="chip hot">${g.status}</span><span class="chip ${g.verdict==="Improving"?"up":g.verdict==="Weakening"?"dn":""}">${g.verdict}</span><span class="chip">Participation ${g.participation}</span><span class="chip">1D <span class="${cls(g.r1d)}">${f(g.r1d)}%</span></span><span class="chip">1W <span class="${cls(g.r1w)}">${f(g.r1w)}%</span></span><span class="chip">1M <span class="${cls(g.r1m)}">${f(g.r1m)}%</span></span>
 <div style="margin-top:6px">${g.standouts.map(x=>`<span class="chip ${x.front?"ok":""}">${esc(x.symbol)} · RS ${x.rs}${x.tag?" · "+esc(x.tag):""}</span>`).join("")}</div></div>`).join(""):empty("Groups are still being classified","Run the scan a few more times. It labels 80 stocks per run.")}`}
 function compressed(){const S=D.setups[tf];const rows=[...S.triggers,...S.setting_up].filter(r=>r.compressed);
 return `<h2 style="margin-top:0">Compressed bases</h2><p class="mute">Stocks that have squeezed into a narrow, quiet base and are about to trigger, or just did.</p>${controls()}${cards(rows,"No compressed bases on this timeframe today.")}`}
@@ -93,12 +106,12 @@ function planner(){return `<div class="card"><h3>Quantity Planner</h3><div class
 function plan(){const c=+$("#p1").value,r=+$("#p2").value,e=+$("#p3").value,s=+$("#p4").value;P={cap:c,risk:r,entry:$("#p3").value,stop:$("#p4").value};const ps=e-s;
 $("#po2").innerHTML=ps>0&&c>0&&r>0?(()=>{const n=Math.floor(c*r/100/ps);return `Quantity ${n}<div class="mute" style="font-size:14px;font-weight:400">Amount ₹${Math.round(n*e).toLocaleString("en-IN")} · Risk ₹${Math.round(n*ps).toLocaleString("en-IN")} · 2R ₹${f(e+2*ps,2)} · 3R ₹${f(e+3*ps,2)}</div>`})():'<span class="mute" style="font-size:14px;font-weight:400">Enter an entry above the stop.</span>'}
 function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
-if(!D)return;$("#app").innerHTML={overview,compressed,setups,leaders,planner}[tab]();
+if(!D)return;$("#app").innerHTML={overview,themes,compressed,setups,leaders,planner}[tab]();
 if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};
 if(tab==="planner"){["p1","p2","p3","p4"].forEach(i=>$("#"+i).oninput=plan);plan()}}
 document.addEventListener("click",e=>{const t=e.target;
 if(t.dataset.t){tab=t.dataset.t;scrollTo(0,0);return render()}
-if(t.dataset.tf){tf=t.dataset.tf;return render()}if(t.dataset.sub){sub=t.dataset.sub;return render()}
+if(t.dataset.tf){tf=t.dataset.tf;return render()}if(t.dataset.tv){tv=t.dataset.tv;return render()}if(t.dataset.sub){sub=t.dataset.sub;return render()}
 if(t.dataset.p){e.stopPropagation();pins.has(t.dataset.p)?pins.delete(t.dataset.p):pins.add(t.dataset.p);save();return render()}
 if(t.dataset.copy){navigator.clipboard&&navigator.clipboard.writeText(t.dataset.copy);t.textContent="Copied ✓";return}
 const c=t.closest(".sc");if(c){P.entry=c.dataset.e;P.stop=c.dataset.st;tab="planner";render()}});
