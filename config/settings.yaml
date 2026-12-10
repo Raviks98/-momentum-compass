@@ -28,3 +28,6 @@ backtest:
   horizon: {1d: 60, 1w: 26}
   start: {1d: 260, 1w: 150}
   split: 0.6
+ledger:
+  horizon: {1d: 60, 1w: 26, 15m: 52, 5m: 156}
+  cost_pct: {1d: 0.25, 1w: 0.25, 15m: 0.15, 5m: 0.15}

@@ -190,7 +190,7 @@ def evaluate(sym, df, tf, i=None, prepared=False):
     vol_x = float(r.volume / avg_vol) if avg_vol > 0 else 0.0
     pressure = int(base["ratio"] <= 0.85) + int(base["width"] <= c["max_width"] * 0.8) \
         + int(base["quiet"]) + int(base["hug"])
-    return dict(symbol=sym, tf=tf, status=status, close=round(close, 2),
+    return dict(symbol=sym, tf=tf, status=status, bar=str(d.index[i]), close=round(close, 2),
                 pct=round((close / d.close.iloc[-2] - 1) * 100, 2), trigger=round(level, 2),
                 stop=round(stop, 2), risk=round(risk, 2),
                 t2=round(entry + 2 * (entry - stop), 2) if risk else None,
@@ -338,13 +338,30 @@ def dump(name, data):
         data, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
 
 
+def enrich(S, strength, gstat):
+    """Add strength (RS), front-runner flag and group status to every setup record."""
+    rs, fr = strength.get("rs", {}), set(strength.get("front", []))
+    for k in ("triggers", "setting_up", "almost", "breakouts"):
+        for r in S.get(k, []):
+            r["rs"] = rs.get(r["symbol"])
+            r["front"] = r["symbol"] in fr
+            r["gstatus"] = gstat.get(r.get("group"), "Unclassified")
+
+
 def intraday():
     syms = set(universe("core"))
+    strength, gstat, stance = {}, {}, "n/a"
     try:
         daily = json.loads((OUT / "data.json").read_text())
         syms |= {x["symbol"] for x in daily["leadership"]["front_runners"]}
+        strength = daily.get("strength", {})
+        gstat = strength.get("gstatus", {})
+        stance = daily["market"]["stance"]
     except Exception:
         pass
+    import ledger
+    led = ledger.load(OUT / "ledger_intraday.json")
+    now = dt.datetime.now(IST)
     syms = sorted(syms)
     grp = json.loads((OUT / "groups_cache.json").read_text()) if (OUT / "groups_cache.json").exists() else {}
     out = {}
@@ -364,8 +381,16 @@ def intraday():
                 live.append(y)
         out[tf] = bucket(res)
         out[tf]["breakouts"] = sorted(live, key=lambda r: (r["age"], -r["now_r"]))
+        enrich(out[tf], strength, gstat)
+        try:
+            ledger.add(led, tf, out[tf]["triggers"], stance, now)
+            ledger.settle(led, tf, lambda sym: prep(frames[sym]) if sym in frames else None,
+                          CFG["ledger"]["horizon"][tf], CFG["ledger"]["cost_pct"][tf], now)
+        except Exception as ex:
+            print("ledger skipped:", ex)
         print(tf, "symbols:", len(frames), "triggers:", len(out[tf]["triggers"]),
               "setting up:", len(out[tf]["setting_up"]))
+    ledger.save(OUT / "ledger_intraday.json", ledger.prune(led, now))
     now = dt.datetime.now(IST)
     dump("intraday.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), symbols=len(syms), setups=out))
 
@@ -399,7 +424,26 @@ def main():
             tags[r["symbol"]] = label
     df, board, fronts = leadership(frames, grp, tags)
     now = dt.datetime.now(IST)
-    data = dict(
+    strength = dict(rs={r.symbol: int(r.rs) for r in df.itertuples()},
+                    front=sorted(df[df.front].symbol), gstatus={g["group"]: g["status"] for g in board})
+    for tf in ("1d", "1w"):
+        enrich(setups[tf], strength, strength["gstatus"])
+    stance = gauge(df)["stance"]
+    try:
+        import ledger
+        led = ledger.load(OUT / "ledger.json")
+        for tf in ("1d", "1w"):
+            wk = {}
+            def getd(sym, tf=tf, wk=wk):
+                if sym not in frames:
+                    return None
+                return prep(frames[sym] if tf == "1d" else weekly(frames[sym]))
+            ledger.add(led, tf, setups[tf]["triggers"], stance, now)
+            ledger.settle(led, tf, getd, CFG["ledger"]["horizon"][tf], CFG["ledger"]["cost_pct"][tf], now)
+        ledger.save(OUT / "ledger.json", led)
+    except Exception as ex:
+        print("ledger skipped:", ex)
+    data = dict(strength=strength, 
         status=dict(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), symbols=len(liquid),
                     data_date=max(d.index[-1] for d in frames.values()).strftime("%d %b %Y")
                     if frames else "-"),

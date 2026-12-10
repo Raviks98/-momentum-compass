@@ -7,6 +7,7 @@ import datetime as dt
 import numpy as np
 import pandas as pd
 import run
+import ledger
 
 CFG, R, L = run.CFG, run.R, run.L
 BT = CFG["backtest"]
@@ -59,6 +60,7 @@ def collect(frames, ctx):
     rs, front, stance, gfront = ctx
     idx = rs.index
     rows = []
+    arrs = {}
     for s, df in frames.items():
         for tf in ("1d", "1w"):
             d0 = df if tf == "1d" else run.weekly(df)
@@ -82,12 +84,17 @@ def collect(frames, ctx):
                     continue
                 r3 = sim(o, h, l, cl, j, x["close"], x["stop"], x["t3"], H)
                 nxt = j + r2[2] + 1
+                ar = arrs.setdefault((s, tf), ledger.arrays(d))
+                ex = ledger.exits(ar, int(j), x["close"], x["stop"], x["t2"], x["t3"], H)
+                cst = BT["cost_pct"] / x["risk"]
+                alt = {k: (None if ex[k][0] == "open" else ex[k][1] - cst) for k in "BCDE"}
                 date = d.index[j]
                 p = idx.searchsorted(date, side="right") - 1
                 cost = BT["cost_pct"] / x["risk"]
                 rows.append(dict(
                     tf=tf, date=date, symbol=s, R=r2[1] - cost, outcome=r2[0], bars=r2[2],
                     mfe=r2[3], mae=r2[4], hit3=(r3[0] == "target"),
+                    R3=alt["B"], RC=alt["C"], RD=alt["D"], RE=alt["E"],
                     compressed=x["compressed"], quiet=x["quiet"], pressure=x["pressure"],
                     vol_x=x["vol_x"], risk=x["risk"],
                     ext=(x["close"] / x["trigger"] - 1) * 100,
@@ -115,6 +122,35 @@ def stats(t, cut):
                 mfe=r(t.mfe.mean()), mae=r(t.mae.mean()),
                 n_in=int(len(a)), exp_in=r(a.R.mean()) if len(a) else None,
                 n_out=int(len(b)), exp_out=r(b.R.mean()) if len(b) else None)
+
+
+MODELS = [("Fixed 2R target (current)", "R"), ("Fixed 3R target", "R3"),
+          ("Half at 2R, rest trails the 9-day average", "RC"),
+          ("Half at 2R, rest trails the 21-day average", "RD"),
+          ("No target, trails the 21-day average", "RE")]
+
+
+def exit_rows(t, cut):
+    """Same trades, different exits. Only trades with the full holding period behind them."""
+    t = t.dropna(subset=["R", "R3", "RC", "RD", "RE"])
+    out = []
+    for name, col in MODELS:
+        if not len(t):
+            continue
+        v = t[col]
+        wins, loss = v[v > 0].sum(), -v[v < 0].sum()
+        run_, best = 0, 0
+        for x in v.loc[t.sort_values("date").index]:
+            run_ = run_ + 1 if x < 0 else 0
+            best = max(best, run_)
+        a, b = v[t.date <= cut], v[t.date > cut]
+        out.append(dict(name=name, n=int(len(v)), win=round(float((v > 0).mean() * 100), 1),
+                        exp=round(float(v.mean()), 2), pf=round(float(wins / loss), 2) if loss > 0 else None,
+                        avg_win=round(float(v[v > 0].mean()), 2) if (v > 0).any() else None,
+                        avg_loss=round(float(v[v < 0].mean()), 2) if (v < 0).any() else None, streak=int(best),
+                        n_in=int(len(a)), exp_in=round(float(a.mean()), 2) if len(a) else None,
+                        n_out=int(len(b)), exp_out=round(float(b.mean()), 2) if len(b) else None))
+    return out
 
 
 def analyse(t):
@@ -149,6 +185,18 @@ def analyse(t):
     bk("Volume on the breakout bar", t.vol_x, [0, 1, 1.5, 2.5, 1e9], ["Below average", "1 to 1.5x", "1.5 to 2.5x", "Over 2.5x"])
     sec.append(dict(title="Market stance on the day", rows=[row(k, t.stance == k) for k in ("Full Size", "Reduced", "Defensive", "Stand Aside")]))
     sec.append(dict(title="Group status on the day", rows=[row(k, t.gstatus == k) for k in ("Surging", "Emerging", "Dormant", "Unclassified")]))
+    rs94, surg = t.rs >= 94, t.gstatus == "Surging"
+    nost = t.stance != "Stand Aside"
+    combos = [("All triggers", pd.Series(True, index=t.index)), ("RS 94 and above", rs94), ("Surging group", surg),
+              ("RS 94+ and Surging group", rs94 & surg), ("RS 94+ excluding Stand Aside", rs94 & nost),
+              ("Surging group excluding Stand Aside", surg & nost),
+              ("RS 94+, Surging, excluding Stand Aside", rs94 & surg & nost),
+              ("Market Full Size or Reduced", t.stance.isin(["Full Size", "Reduced"])),
+              ("Neither RS 94+ nor Surging", ~rs94 & ~surg)]
+    sec.append(dict(title="Leadership combinations", rows=[row(a, m) for a, m in combos]))
+    for title, m in (("Exit models: all triggers", pd.Series(True, index=t.index)),
+                     ("Exit models: RS 94 and above", rs94), ("Exit models: RS 94+ in Surging groups", rs94 & surg)):
+        sec.append(dict(title=title, kind="exit", rows=exit_rows(t[m], cut)))
     for s in sec:
         s["rows"] = [r for r in s["rows"] if r.get("n")]
     return dict(trades=int(len(t)), start=str(t.date.min().date()), end=str(t.date.max().date()),
