@@ -70,10 +70,10 @@ const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>(
 const f=(v,d=1)=>v==null||v===""||isNaN(v)?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
 const sg=v=>v==null||isNaN(v)?"-":(v>0?"+":"")+Number(v).toFixed(1)+"%";
 const TFL={"1d":"Daily","1w":"Weekly","2h":"2 hour","15m":"15 min"},TVI={"1d":"D","1w":"W","2h":"120","15m":"15"};
-let MC=null,MB=null,noSA=false,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
+let MC=null,MB=null,noSA=false,agRs=true,agSg=true,agSa=true,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
 try{pins=new Set(JSON.parse(localStorage.getItem("mc-pins")||"[]"))}catch(e){}
 const save=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
-const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["technical","Technical Basis"],["leaders","Leaders"],["lab","Results Lab"],["planner","Quantity Planner"]];
+const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["technical","Technical Basis"],["agrade","A-Grade Setups"],["leaders","Leaders"],["lab","Results Lab"],["planner","Quantity Planner"]];
 function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("mc-theme",t)}catch(e){}}
 let t0=null;try{t0=localStorage.getItem("mc-theme")}catch(e){}
 theme(t0||"light");
@@ -210,14 +210,28 @@ function planner(){return `<div class="card" style="max-width:900px"><h3>Quantit
 function plan(){const c=+$("#p1").value,r=+$("#p2").value,e=+$("#p3").value,s=+$("#p4").value;P={cap:c,risk:r,entry:$("#p3").value,stop:$("#p4").value};const ps=e-s;
 $("#po2").innerHTML=ps>0&&c>0&&r>0?(()=>{const n=Math.floor(c*r/100/ps);return `Quantity ${n}<div class="mute" style="font-size:14px;font-weight:400">Amount ₹${Math.round(n*e).toLocaleString("en-IN")} · Risk ₹${Math.round(n*ps).toLocaleString("en-IN")} · 2R ₹${f(e+2*ps,2)} · 3R ₹${f(e+3*ps,2)}</div>`})():'<span class="mute" style="font-size:14px;font-weight:400">Enter an entry above the stop.</span>'}
 function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
-if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,leaders,lab,planner}[tab]();scrollTo(0,y);
+if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,agrade,leaders,lab,planner}[tab]();scrollTo(0,y);
 if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};if($("#vo"))$("#vo").onchange=e=>{volOnly=e.target.checked;render()};if($("#qo"))$("#qo").onchange=e=>{quietOnly=e.target.checked;render()};if($("#rso"))$("#rso").onchange=e=>{rsOnly=e.target.checked;render()};if($("#sgo"))$("#sgo").onchange=e=>{surgeOnly=e.target.checked;render()};
+if($("#ag1")){$("#ag1").onchange=e=>{agRs=e.target.checked;render()};$("#ag2").onchange=e=>{agSg=e.target.checked;render()};$("#ag3").onchange=e=>{agSa=e.target.checked;render()}}
 if($("#sao"))$("#sao").onchange=e=>{noSA=e.target.checked;render()};
 if($("#tdsl")){$("#tdsl").onchange=e=>{tdSl=e.target.value;render()};$("#tdrso").onchange=e=>{tdRsOn=e.target.checked;render()};$("#tdrsv").onchange=e=>{tdRs=+e.target.value||90;render()}}
 if($("#mcsl")){$("#mcsl").onchange=e=>{mcSl=e.target.value;render()};$("#mcst").onchange=e=>{mcSt=e.target.value;render()};$("#mcrso").onchange=e=>{mcRsOn=e.target.checked;render()};$("#mcrsv").onchange=e=>{mcRs=+e.target.value||90;render()}}
 if($("#mcq")){$("#mcq").oninput=e=>mcCheck(e.target.value)}
 if(tab==="planner"){["p1","p2","p3","p4"].forEach(i=>$("#"+i).oninput=plan);plan()}clock()}
 
+/* A-Grade Setups: the leadership filters that tested best, applied to every strategy */
+function agrade(){const m=D.market,sa=m.stance==="Stand Aside",gst=(D.strength&&D.strength.gstatus)||{};
+const gs=r=>r.gstatus||gst[r.group];const ok=r=>(!agRs||(r.rs!=null&&r.rs>=94))&&(!agSg||gs(r)==="Surging");
+const base=["1d","1w","2h","15m"].flatMap(t=>[...getS(t).triggers,...getS(t).setting_up].map(r=>Object.assign({},r,{tf:r.tf||t}))).filter(r=>ok(r)&&hit(r)).sort(sorters.pressure);
+const T=(MC&&MC.today)||[];const sur=T.map((r,i)=>Object.assign({},r,{_i:i})).filter(r=>ok(r)&&hit(r));
+const hold=agSa&&sa;
+const ctl=`<div class="bar"><span class="chip ${sa?"dn":"ok"}">Market stance: ${esc(m.stance)}</span><label><input type="checkbox" id="ag1" ${agRs?"checked":""}>RS 94 or above</label><label><input type="checkbox" id="ag2" ${agSg?"checked":""}>Group is Surging</label><label><input type="checkbox" id="ag3" ${agSa?"checked":""}>Skip when the market says Stand Aside</label></div>`;
+const hd='<thead><tr><th>Symbol</th><th>Group</th><th class="r">RS</th><th class="r">Entry (close)</th><th class="r">Stop (day low)</th><th class="r">Risk</th><th class="r">Target 2x</th><th class="r">Target 3x</th><th class="r">Volume</th><th class="r">Mkt cap ₹ cr</th></tr></thead>';
+return `<h2>A-Grade Setups <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">the leadership filters that tested best, on every strategy</span></h2>
+<div class="card"><p style="font-size:13px;margin:0 0 6px">One list that keeps only setups where the stock has a strength rating (RS) of 94 or above, its group is Surging, and the market is not in Stand Aside. These were the filters that helped most in the 10-year replay of the base-breakout scan. Untick any box to loosen the list. Whether they also help the Surge Breakout rules shows in Results Lab, Surge Breakout, under "A-grade". The edge is thin, so size positions with care.</p></div>
+${ctl}
+${hold?empty("Market is in Stand Aside","The Thrust Gauge says to open no new trades today, so this list is hidden. Untick the Stand Aside box above to see it anyway."):`<div class="card"><h3>Base breakouts: triggers and setting up · ${base.length}</h3>${base.length?`<div class="grid">${base.map(sc).join("")}</div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>
+<div class="card"><h3>Surge Breakout: triggered on the latest day · ${sur.length}</h3>${sur.length?`<div class="scroll"><table>${hd}<tbody>${mcRows(sur,0,"today")}</tbody></table></div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>`}`}
 /* Technical Basis: Surge Breakout (swing) */
 function mcState(r){if(r.best>=2)return {k:"target",label:"Target achieved",r:2};if(r.status==="stopped")return {k:"stop",label:"Stopped",r:r.now_r};return {k:"open",label:"Open",r:r.now_r}}
 function mcRows(list,off,kind){return list.map((r,i)=>{const S=kind==="recent"?mcState(r):null,st=S?S.label:"";
