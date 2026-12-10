@@ -24,6 +24,7 @@ RULES = [
 ]
 KEYS = [k for k, _ in RULES]
 MIN_BARS = 260
+LIVE_MIN = 140
 COST = 0.25
 HOLD = 20
 
@@ -91,12 +92,16 @@ def _track(d, k, entry, stop, risk, end=None):
     return ("open" if best == 0 else "t%d" % best), best, (cl[last] - entry) / risk, last
 
 
-def live(frames, grp, strength, today, final):
+def live(frames, grp, strength, today, final, liquid=None):
     """Today's triggers, trades from the last 10 sessions, and stocks missing exactly one rule."""
     rs = strength.get("rs", {})
-    now_rows, recent, one_off = [], [], []
+    now_rows, recent, one_off, check = [], [], [], {}
     for s, d in frames.items():
-        if len(d) < MIN_BARS:
+        val = float((d.close * d.volume).tail(20).median() / 1e7) if len(d) else 0.0
+        ok = True  # no liquidity filter: the list matches the shared screen, thin stocks are only tagged
+        info = dict(v=round(val, 1), n=int(len(d)), l=bool(ok), d=str(d.index[-1].date()) if len(d) else "")
+        check[s] = info
+        if len(d) < LIVE_MIN:
             continue
         try:
             g = signals(d)
@@ -104,7 +109,10 @@ def live(frames, grp, strength, today, final):
             continue
         n = len(d)
         last = g.iloc[-1]
-        row = lambda k: dict(symbol=s, bar=str(d.index[k].date()), close=float(d.close.iloc[k]),
+        info["m"] = "".join("1" if last[k] else "0" for k in KEYS)
+        if not ok:
+            continue
+        row = lambda k: dict(symbol=s, thin=val < 2, bar=str(d.index[k].date()), close=float(d.close.iloc[k]),
                              stop=float(d.low.iloc[k]), group=grp.get(s, "Unclassified"), rs=rs.get(s),
                              day=float((d.close.iloc[k] / d.close.iloc[k - 1] - 1) * 100),
                              wrsi=float(g.wrsi_v.iloc[k]), vol_x=float(d.volume.iloc[k] / max(d.volume.iloc[max(0, k - 20):k].mean(), 1)))
@@ -134,7 +142,7 @@ def live(frames, grp, strength, today, final):
     recent.sort(key=lambda r: (r["age"], -(r["rs"] or 0)))
     one_off.sort(key=lambda r: -(r["rs"] or 0))
     return dict(rules=[dict(key=k, text=t) for k, t in RULES], today=now_rows, recent=recent, one_off=one_off[:40],
-                universe=len(frames), final=final)
+                universe=len(frames), final=final, check=check)
 
 
 def collect(frames, cost=COST):
@@ -229,3 +237,72 @@ def analyse(t):
         out[mode] = dict(label=label, start=str(m.date.min().date()), end=str(m.date.max().date()),
                          trades=int(len(m)), split=str(cut.date()), rows=rows)
     return out
+
+
+def ledger_update(path, today_rows, frames, final, now_str, today_syms):
+    """Keeps every signal the moment it shows up, even if the weekly values fade later, and follows it forward."""
+    import json
+    try:
+        led = json.loads(path.read_text())
+    except Exception:
+        led = []
+    have = {e["id"]: e for e in led}
+    for r in today_rows:
+        i = "%s|%s" % (r["symbol"], r["bar"])
+        if i not in have:
+            e = dict(id=i, s=r["symbol"], b=r["bar"], e=r["close"], st=r["stop"], rk=r["risk"], t1=r["t1"], t2=r["t2"],
+                     t3=r["t3"], rs=r.get("rs"), g=r.get("group"), seen=now_str, prov=not final, held=None,
+                     thin=r.get("thin", False), o="open", done=False, r1=None, r2=None, r3=None, now=0.0, best=0)
+            led.append(e)
+            have[i] = e
+    for e in led:
+        d = frames.get(e["s"])
+        if d is None or len(d) < 2:
+            continue
+        bars = [str(x.date()) for x in d.index]
+        if e["b"] not in bars:
+            continue
+        k = bars.index(e["b"])
+        if k == len(d) - 1 and final and e["held"] is None:
+            e["held"] = e["s"] in today_syms
+        if e["done"]:
+            continue
+        entry, stop = e["e"], e["st"]
+        risk = entry - stop
+        if risk <= 0:
+            continue
+        cr = COST / 100 * entry / risk
+        hi, lo, cl, op = d.high.values, d.low.values, d.close.values, d.open.values
+        res = {1: None, 2: None, 3: None}
+        stopped = False
+        best = 0
+        end = min(k + HOLD, len(d) - 1)
+        for j in range(k + 1, end + 1):
+            if lo[j] <= stop:
+                x = (min(op[j], stop) - entry) / risk
+                for t in (1, 2, 3):
+                    if res[t] is None:
+                        res[t] = x
+                stopped = True
+                break
+            for t in (1, 2, 3):
+                if res[t] is None and hi[j] >= entry + t * risk:
+                    res[t] = float(t)
+                    best = max(best, t)
+        last_bar = end
+        e["best"] = best
+        e["now"] = round(float((cl[last_bar] - entry) / risk), 3) if last_bar > k else 0.0
+        full = stopped or res[3] is not None or end - k >= HOLD
+        if full:
+            x = (cl[end] - entry) / risk
+            for t in (1, 2, 3):
+                if res[t] is None:
+                    res[t] = float(x)
+            e["r1"], e["r2"], e["r3"] = [round(res[t] - cr, 3) for t in (1, 2, 3)]
+            e["done"] = True
+            e["o"] = "t3" if best == 3 else ("stopped" if stopped else "timeout")
+        else:
+            e["o"] = "t%d" % best if best else "open"
+    led.sort(key=lambda e: (e["b"], e["s"]))
+    path.write_text(json.dumps(led, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+    return led

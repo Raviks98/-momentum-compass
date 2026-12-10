@@ -446,9 +446,15 @@ def main():
     try:
         import momentum
         fin = (now.date() > max(d.index[-1] for d in frames.values()).date()) or now.hour >= 16
-        mc = momentum.live({k: v for k, v in frames.items() if k in liquid}, grp, strength, now.date(), bool(fin))
+        mc = momentum.live(frames, grp, strength, now.date(), bool(fin), liquid)
         mc["generated"] = now.strftime("%d %b %Y, %H:%M IST")
         mc["ts"] = int(now.timestamp())
+        try:
+            ml = momentum.ledger_update(OUT / "momentum_ledger.json", mc["today"], frames, bool(fin),
+                                        now.strftime("%d %b, %H:%M"), {x["symbol"] for x in mc["today"]})
+            mc["captured"] = ml[-400:]
+        except Exception as ex:
+            print("momentum ledger skipped:", ex)
         dump("momentum.json", mc)
         print("momentum cross today:", len(mc["today"]), "recent:", len(mc["recent"]))
     except Exception as ex:
