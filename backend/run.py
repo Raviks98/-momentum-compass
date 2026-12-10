@@ -1,5 +1,6 @@
 """Momentum Compass backend: leadership board, base-breakout scan, market gauge."""
 import json
+import time
 import datetime as dt
 from pathlib import Path
 import numpy as np
@@ -15,22 +16,61 @@ R, L = CFG["rules"], CFG["leadership"]
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
 
-def universe():
-    syms = []
+HD = {"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"}
+IND = {}
+
+
+def _csv(url, ses=None):
+    import csv
+    import io
+    txt = (ses or requests).get(url, headers=HD, timeout=25).text
+    rows = list(csv.DictReader(io.StringIO(txt)))
+    return [{(k or "").strip().upper(): (v or "").strip() for k, v in r.items()} for r in rows]
+
+
+def universe(mode="all"):
+    """mode 'all' = every NSE equity; 'core' = F&O + Nifty 500 + bundled list."""
+    syms, src = [], []
+    ses = requests.Session()
     try:
-        txt = requests.get(CFG["fno_url"], headers={"User-Agent": "Mozilla/5.0"}, timeout=20).text
-        for line in txt.splitlines()[1:]:
-            p = [x.strip() for x in line.split(",")]
-            if len(p) > 2 and p[1] and p[1] != "SYMBOL" and "NIFTY" not in p[1] and p[2].isdigit():
-                syms.append(p[1])
+        ses.get("https://www.nseindia.com", headers=HD, timeout=15)
     except Exception:
         pass
-    extra = ROOT / "config/symbols.txt"
-    if extra.exists():
-        syms += extra.read_text().split()
-    if len(syms) < 50:
+    try:
+        for r in _csv(CFG["fno_url"], ses):
+            v = r.get("SYMBOL", "")
+            if v and v != "SYMBOL" and "NIFTY" not in v and r.get("UNDERLYING", "x") != "" and v.isascii():
+                syms.append(v)
+        src.append("fno")
+    except Exception:
+        pass
+    try:
+        for r in _csv(CFG["nifty500_url"]):
+            if r.get("SYMBOL"):
+                syms.append(r["SYMBOL"])
+                if r.get("INDUSTRY"):
+                    IND[r["SYMBOL"]] = r["INDUSTRY"]
+        src.append("nifty500")
+    except Exception:
+        pass
+    if mode == "all":
+        try:
+            n0 = len(syms)
+            for r in _csv(CFG["equity_url"], ses):
+                if r.get("SERIES") == "EQ" and r.get("SYMBOL"):
+                    syms.append(r["SYMBOL"])
+            src.append("all-listed")
+        except Exception:
+            pass
+    for name in ("universe.txt", "symbols.txt"):
+        extra = ROOT / "config" / name
+        if extra.exists():
+            syms += extra.read_text().split()
+    if len(set(syms)) < 50:
         syms += CFG["fallback"]
-    return sorted(set(syms))
+    out = sorted(set(syms))
+    print("universe", mode, len(out), "sources:", src or "bundled only")
+    return out
 
 
 def fetch(syms, interval="1d", period="2y", min_len=130, closed_minutes=0):
@@ -38,11 +78,17 @@ def fetch(syms, interval="1d", period="2y", min_len=130, closed_minutes=0):
     now = pd.Timestamp.now(tz="Asia/Kolkata")
     for i in range(0, len(syms), 40):
         part = syms[i:i + 40]
-        try:
-            d = yf.download([s + ".NS" for s in part], period=period, interval=interval,
-                            auto_adjust=False, group_by="ticker", progress=False, threads=True)
-        except Exception:
+        d = None
+        for _ in range(2):
+            try:
+                d = yf.download([s + ".NS" for s in part], period=period, interval=interval,
+                                auto_adjust=False, group_by="ticker", progress=False, threads=True)
+                break
+            except Exception:
+                time.sleep(3)
+        if d is None:
             continue
+        time.sleep(0.5)
         for s in part:
             try:
                 x = d[s + ".NS"].dropna(subset=["Close"])
@@ -60,10 +106,13 @@ def fetch(syms, interval="1d", period="2y", min_len=130, closed_minutes=0):
     return frames
 
 
-def groups(syms):
+def groups(syms, priority=()):
     path = OUT / "groups_cache.json"
     cache = json.loads(path.read_text()) if path.exists() else {}
-    for s in [s for s in syms if s not in cache][: L["lookups_per_run"]]:
+    for s, v in IND.items():
+        cache.setdefault(s, v)
+    todo = [s for s in priority if s not in cache] + [s for s in syms if s not in cache and s not in priority]
+    for s in todo[: L["lookups_per_run"]]:
         try:
             ind = yf.Ticker(s + ".NS").info.get("industry")
             if ind:
@@ -200,7 +249,7 @@ def leadership(frames, grp, tags):
     g["part"] = np.where(g.above50 >= .6, "broad", np.where(g.above50 >= .35, "partial", "narrow"))
     out = []
     for name, r in g.sort_values("score", ascending=False).iterrows():
-        m = df[df.group == name].sort_values(["front", "r1w"], ascending=False).head(5)
+        m = df[df.group == name].sort_values(["front", "r1w"], ascending=False).head(12)
         has = name in gp.index
         p = gp.loc[name] if has else None
         rank_chg = int(p["rank"] - r["rank"]) if has else 0
@@ -215,7 +264,8 @@ def leadership(frames, grp, tags):
                         n=int(r.n), front=int(r.front), near=round(r.near * 100),
                         above50=round(r.above50 * 100), r1d=round(r.r1d, 1), r1w=round(r.r1w, 1),
                         r1m=round(r.r1m, 1),
-                        standouts=[dict(symbol=x.symbol, rs=int(x.rs), r1w=round(x.r1w, 1),
+                        standouts=[dict(symbol=x.symbol, close=round(x.close, 2), rs=int(x.rs),
+                                        r1d=round(x.r1d, 1), r1w=round(x.r1w, 1), r1m=round(x.r1m, 1),
                                         from_high=round(x.from_high, 1), front=bool(x.front),
                                         tag=x.tag) for x in m.itertuples()]))
     fr = df[df.front].sort_values("rs", ascending=False)
@@ -254,7 +304,7 @@ def dump(name, data):
 
 
 def intraday():
-    syms = set(universe())
+    syms = set(universe("core"))
     try:
         daily = json.loads((OUT / "data.json").read_text())
         syms |= {x["symbol"] for x in daily["leadership"]["front_runners"]}
@@ -277,17 +327,22 @@ def intraday():
         print(tf, "symbols:", len(frames), "triggers:", len(out[tf]["triggers"]),
               "setting up:", len(out[tf]["setting_up"]))
     now = dt.datetime.now(IST)
-    dump("intraday.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), symbols=len(syms), setups=out))
+    dump("intraday.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), symbols=len(syms), setups=out))
 
 
 def main():
-    syms = universe()
-    frames = fetch(syms)
-    grp = groups(list(frames))
+    syms = universe(CFG.get("scan_universe", "all"))
+    frames = fetch(syms, period="5y")
+    liquid = {s for s, d in frames.items()
+              if (d.close * d.volume).tail(20).median() / 1e7 >= L["min_value_cr"]}
+    print("fetched", len(frames), "liquid", len(liquid))
+    grp = groups(sorted(liquid))
     setups, tags = {}, {}
     for tf in ("1d", "1w"):
         res = []
         for s, d in frames.items():
+            if s not in liquid:
+                continue
             x = evaluate(s, d if tf == "1d" else weekly(d), tf)
             if x:
                 x["group"] = grp.get(s, "Unclassified")
@@ -299,7 +354,7 @@ def main():
     df, board, fronts = leadership(frames, grp, tags)
     now = dt.datetime.now(IST)
     data = dict(
-        status=dict(generated=now.strftime("%d %b %Y, %H:%M IST"), symbols=len(frames),
+        status=dict(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), symbols=len(liquid),
                     data_date=max(d.index[-1] for d in frames.values()).strftime("%d %b %Y")
                     if frames else "-"),
         market=gauge(df), leadership=dict(board=board[:L["board"]], groups=board, front_runners=fronts),

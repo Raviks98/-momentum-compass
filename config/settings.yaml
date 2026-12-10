@@ -1,3 +1,6 @@
+scan_universe: all
+nifty500_url: https://niftyindices.com/IndexConstituent/ind_nifty500list.csv
+equity_url: https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv
 fno_url: https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv
 fallback: [RELIANCE, TCS, HDFCBANK, INFY, ICICIBANK, SBIN, BHARTIARTL, LT, AXISBANK, ITC, SUNPHARMA, TITAN, MARUTI, NTPC, TATASTEEL, BEL, HAL, DIVISLAB, TRENT, DLF, ABB, SIEMENS, POLYCAB, DIXON, PERSISTENT, COFORGE, AUROPHARMA, BANKBARODA, PFC, RECLTD, DEEPAKNTR, NAVINFLUOR, BHEL, MAZDOCK]
 rules: {baseline: 30, strong_close: 0.70, compress_max: 1.05, fresh: 5, min_base: 3, setup_dist: 2.0}
@@ -14,7 +17,7 @@ leadership:
   min_group: 3
   board: 7
   surging: 3
-  lookups_per_run: 80
+  lookups_per_run: 120
   compare_bars: 5
   trend: {rank_up: 3, pts: 5, hold_above20: 0.5}
   weights: {near: 0.25, r1w: 0.25, up: 0.20, r1d: 0.10, r1m: 0.10, dist: 0.10}

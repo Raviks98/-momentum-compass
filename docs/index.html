@@ -1,110 +1,152 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Momentum Compass</title>
 <style>
-:root{--bg:#f3f5fa;--card:#fff;--ink:#141a2b;--mute:#6a7389;--line:#e4e8f1;--good:#0f9d6b;--bad:#d64545;--warn:#d98a14;--acc:#4f46e5;--acc2:#06b6d4;--sh:0 3px 14px rgba(30,40,90,.07)}
-[data-theme=dark]{--bg:#0d1119;--card:#161c29;--ink:#e9edf7;--mute:#8d97ae;--line:#263043;--good:#34d399;--bad:#f87171;--warn:#fbbf24;--acc:#8b87ff;--acc2:#22d3ee;--sh:0 3px 14px rgba(0,0,0,.35)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
-header{background:linear-gradient(120deg,var(--acc),var(--acc2));color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.logo{font-size:19px;font-weight:800}.sub{opacity:.88;font-size:12px}
-header input,.ib{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:6px 14px;font:inherit}
-header input{width:190px}header input::placeholder{color:#e8eaff}.ib{cursor:pointer}
-nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:6px 12px;overflow-x:auto}
-nav button{border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
-nav button.on{background:var(--acc);color:#fff}
-main{max-width:1680px;margin:0 auto;padding:12px 16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--sh);margin-bottom:12px}
-h2{margin:6px 0 10px;font-size:16px}h3{margin:0 0 8px;font-size:15px}
-.hero{display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-left:6px solid var(--st,var(--acc))}
-.stance{font-size:26px;font-weight:800;color:var(--st);line-height:1.1}.mute{color:var(--mute)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;flex:1;min-width:240px}
-.stat{background:var(--bg);border-radius:10px;padding:8px 10px}.stat b{display:block;font-size:19px}
-.seg{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
-.seg button{border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:6px 13px;border-radius:999px;cursor:pointer}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+:root{--bg:#e9e5da;--card:#f4f1e9;--card2:#fbf9f4;--ink:#1c2557;--mute:#6c6f88;--line:#d9d4c6;--good:#2f9a6b;--bad:#dd4f5c;--warn:#e89a14;--acc:#232d66;--acc2:#f5a623;--pur:#6c4fb5;--mag:#a63a73;--cor:#f26f78;--sh:0 6px 18px rgba(40,40,80,.08);--hd:#1c2557}
+[data-theme=dark]{--bg:#151a38;--card:#1e2447;--card2:#262d57;--ink:#eef0fb;--mute:#9aa0c4;--line:#323a6b;--good:#4cc795;--bad:#ff7a85;--warn:#ffc04d;--acc:#f5a623;--acc2:#f5a623;--pur:#9b82ec;--mag:#e0679f;--cor:#ff8a92;--sh:0 6px 18px rgba(0,0,0,.35);--hd:#10142e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif}
+header{background:var(--hd);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-bottom:4px solid var(--acc2)}
+.logo{font-size:22px;font-weight:900;letter-spacing:.5px;text-transform:uppercase}.logo span{color:var(--acc2)}.sub{opacity:.9;font-size:12px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--good);display:inline-block;box-shadow:0 0 0 3px rgba(47,154,107,.25)}.dot.w{background:var(--warn)}.dot.o{background:#888;box-shadow:none}.dot.b{background:var(--bad)}
+header input,.ib{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:7px 15px;font:inherit}
+header input{width:200px}header input::placeholder{color:#c9cdee}.ib{cursor:pointer}.ib.a{background:var(--acc2);border-color:var(--acc2);color:#1c2557;font-weight:700}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:7px 14px;overflow-x:auto}
+nav button{border:0;background:none;color:var(--mute);font:inherit;font-weight:700;padding:8px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--acc);color:#fff}[data-theme=dark] nav button.on{color:#1c2557}
+main{max-width:1700px;margin:0 auto;padding:14px 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:var(--sh);margin-bottom:14px}
+h2{margin:6px 0 10px;font-size:17px;font-weight:900;letter-spacing:.3px;text-transform:uppercase;color:var(--ink)}h3{margin:0 0 8px;font-size:15px;font-weight:800}
+.hero{display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-left:8px solid var(--st,var(--acc2))}
+.stance{font-size:28px;font-weight:900;color:var(--st);line-height:1.1}.mute{color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;flex:1;min-width:260px}
+.stat{background:var(--card2);border-radius:12px;padding:9px 12px}.stat b{display:block;font-size:22px;font-weight:900}
+.seg{display:inline-flex;background:var(--card2);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap;border:1px solid var(--line)}
+.seg button{border:0;background:none;color:var(--mute);font:inherit;font-weight:700;padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}[data-theme=dark] .seg button.on{color:#1c2557}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit}
+select{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit}
 label{display:flex;gap:6px;align-items:center;cursor:pointer}
-.two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}
-.two .grid{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
-.sc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--sh);cursor:pointer;transition:.15s}
-.sc:hover{transform:translateY(-2px);border-color:var(--acc)}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:14px}.charts .card{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.two .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.sc,.st{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--sh);cursor:pointer;transition:.15s}
+.sc:hover,.st:hover{transform:translateY(-2px);border-color:var(--acc2)}
 .sh{display:flex;align-items:center;gap:6px}.sh b{font-size:15px}.grp{color:var(--mute);font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pin{border:0;background:none;font-size:17px;cursor:pointer;color:var(--warn);padding:0}
-.px{font-size:18px;font-weight:700;margin:4px 0}.px small{font-size:12px;margin-left:6px}
-.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:5px 0;font-size:13px}.lv div{background:var(--bg);border-radius:8px;padding:4px 7px;font-weight:600}.lv i{display:block;font-style:normal;font-weight:400;font-size:10px;color:var(--mute)}
-.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:600;background:var(--bg);color:var(--mute);margin:2px 3px 2px 0}
-.chip.ok,.chip.up{background:rgba(15,157,107,.14);color:var(--good)}.chip.hot{background:rgba(79,70,229,.14);color:var(--acc)}.chip.dn{background:rgba(214,69,69,.14);color:var(--bad)}.chip.warn{background:rgba(217,138,20,.16);color:var(--warn)}
-.dots{color:var(--acc);letter-spacing:2px}.pos{color:var(--good)}.neg{color:var(--bad)}
-.rank{display:flex;align-items:center;gap:10px}.num{width:30px;height:30px;border-radius:50%;background:linear-gradient(120deg,var(--acc),var(--acc2));color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
-.meter{height:6px;background:var(--bg);border-radius:99px;overflow:hidden;margin:7px 0}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.pin{border:0;background:none;font-size:17px;cursor:pointer;color:var(--acc2);padding:0}
+.px{font-size:19px;font-weight:800;margin:4px 0}.px small{font-size:12px;margin-left:6px}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:5px 0;font-size:13px}.lv div{background:var(--bg);border-radius:8px;padding:4px 7px;font-weight:700}.lv i{display:block;font-style:normal;font-weight:400;font-size:10px;color:var(--mute)}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;background:var(--bg);color:var(--mute);margin:2px 3px 2px 0}
+.chip.ok,.chip.up{background:rgba(47,154,107,.16);color:var(--good)}.chip.hot{background:rgba(245,166,35,.2);color:#b87400}[data-theme=dark] .chip.hot{color:var(--warn)}.chip.dn{background:rgba(221,79,92,.16);color:var(--bad)}.chip.warn{background:rgba(232,154,20,.18);color:var(--warn)}.chip.pu{background:rgba(108,79,181,.16);color:var(--pur)}
+.dots{color:var(--acc2);letter-spacing:2px}.pos{color:var(--good)}.neg{color:var(--bad)}
+.rank{display:flex;align-items:center;gap:10px;cursor:pointer}.num{width:32px;height:32px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:900;flex:none}[data-theme=dark] .num{color:#1c2557}
+.caret{transition:.2s;color:var(--mute)}.open .caret{transform:rotate(90deg)}
+.meter{height:7px;background:var(--bg);border-radius:99px;overflow:hidden;margin:7px 0}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--mag),var(--acc2))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:2px}.kv b{color:var(--ink)}
 .empty{text-align:center;color:var(--mute);padding:18px 10px;background:var(--card);border:1px dashed var(--line);border-radius:14px}.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
 .plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.plan label{flex-direction:column;align-items:stretch;color:var(--mute);font-size:12px}
-.plan input{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:15px}
-.res{font-size:22px;font-weight:800;margin-top:12px}
+.plan input{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:15px}
+.res{font-size:24px;font-weight:900;margin-top:12px}
 table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mute);font-size:12px}.scroll{overflow-x:auto}
-td.r,th.r{text-align:right}tr[data-chart]{cursor:pointer}tr[data-chart]:hover{background:var(--bg)}
-.v{font-weight:700}.v.Improving{color:var(--good)}.v.Weakening{color:var(--bad)}.v.Steady,.v.New{color:var(--mute)}
+td.r,th.r{text-align:right}tr[data-chart]{cursor:pointer}tr[data-chart]:hover{background:var(--card2)}
+.v{font-weight:800}.v.Improving{color:var(--good)}.v.Weakening{color:var(--bad)}.v.Steady,.v.New{color:var(--mute)}
 .story{font-size:14.5px;line-height:1.55}.story p{margin:0 0 6px}
-.md{position:fixed;inset:0;background:rgba(5,8,18,.6);z-index:20;display:flex;align-items:center;justify-content:center;padding:14px}.md[hidden]{display:none}
-.mb{background:var(--card);border-radius:16px;width:min(1400px,100%);height:min(92vh,860px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
-.mh{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}.mh b{font-size:17px}
-.mx{margin-left:auto;border:0;background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}
-.mbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 270px;min-height:0}
-#tvc{min-height:300px;height:100%}.side{border-left:1px solid var(--line);padding:12px;overflow:auto}
-.side .lv{grid-template-columns:1fr 1fr}.btn{display:block;width:100%;text-align:center;border:0;border-radius:10px;padding:9px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px;text-decoration:none}
-.btn.p{background:var(--acc);color:#fff}.btn.s{background:var(--bg);color:var(--ink)}
+.md{position:fixed;inset:0;background:rgba(10,12,32,.62);z-index:20;display:flex;align-items:center;justify-content:center;padding:14px}.md[hidden]{display:none}
+.mb{background:var(--card);border-radius:18px;width:min(1100px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
+.mh{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}.mh b{font-size:19px}
+.mx{margin-left:auto;border:0;background:var(--card2);color:var(--ink);border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}
+.mbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0;overflow:auto}
+#tvc{min-height:280px}.side{border-left:1px solid var(--line);padding:14px;overflow:auto}
+.side .lv{grid-template-columns:1fr 1fr}.btn{display:block;width:100%;text-align:center;border:0;border-radius:10px;padding:9px;font:inherit;font-weight:800;cursor:pointer;margin-top:8px;text-decoration:none}
+.btn.p{background:var(--acc);color:#fff}[data-theme=dark] .btn.p{color:#1c2557}.btn.s{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:14px}
-@media(max-width:900px){.two{grid-template-columns:1fr}.mbody{grid-template-columns:1fr;grid-template-rows:minmax(300px,1fr) auto}.side{border-left:0;border-top:1px solid var(--line)}header input{width:100%}}
+@media(max-width:900px){.two{grid-template-columns:1fr}.mbody{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line)}header input{width:100%}}
 </style></head><body>
-<header><div><div class="logo">Momentum Compass</div><div class="sub" id="stat">Loading…</div></div><span style="flex:1"></span><input id="q" placeholder="Search symbol or group"><button class="ib" id="th">Theme</button></header>
+<header><div><div class="logo">Momentum <span>Compass</span></div><div class="sub" id="stat">Loading…</div></div><span style="flex:1"></span><input id="q" placeholder="Search symbol or group"><button class="ib a" id="rf">Refresh now</button><button class="ib" id="th">Theme</button></header>
 <nav id="nav"></nav><main id="app"></main>
-<footer>Educational only. Not investment advice. Not a SEBI-registered adviser. Data: Yahoo Finance and NSE.</footer>
-<div class="md" id="md" hidden><div class="mb"><div class="mh"><b id="mt"></b><span id="ml"></span><div class="seg" id="mi"></div><button class="mx" id="mx">Close ✕</button></div><div class="mbody"><div id="tvc"></div><aside class="side" id="ms"></aside></div></div></div>
+<footer>Educational only. Not investment advice. Not a SEBI-registered adviser. Data: Yahoo Finance and NSE. The page refreshes itself every 2 minutes.</footer>
+<div class="md" id="md" hidden><div class="mb"><div class="mh"><b id="mt"></b><span id="ml" class="mute"></span><div class="seg" id="mi"></div><button class="mx" id="mx">Close ✕</button></div><div class="mbody"><div id="tvc"></div><aside class="side" id="ms"></aside></div></div></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const f=(v,d=1)=>v==null||v===""?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
+const f=(v,d=1)=>v==null||v===""||isNaN(v)?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
+const sg=v=>v==null||isNaN(v)?"-":(v>0?"+":"")+Number(v).toFixed(1)+"%";
 const TFL={"1d":"Daily","1w":"Weekly","15m":"15 min","5m":"5 min"},TVI={"1d":"D","1w":"W","15m":"15","5m":"5"};
-let D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null;
+let D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
 try{pins=new Set(JSON.parse(localStorage.getItem("mc-pins")||"[]"))}catch(e){}
 const save=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
 const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["leaders","Leaders"],["planner","Quantity Planner"]];
 function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("mc-theme",t)}catch(e){}}
 let t0=null;try{t0=localStorage.getItem("mc-theme")}catch(e){}
-theme(t0||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
-$("#th").onclick=()=>{theme(document.documentElement.dataset.theme==="dark"?"light":"dark");if(!$("#md").hidden)drawChart()};
+theme(t0||"light");
+$("#th").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 $("#q").oninput=e=>{q=e.target.value.trim().toUpperCase();render()};
 const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
 const hit=r=>!q||r.symbol.includes(q)||(r.group||"").toUpperCase().includes(q);
 const dots=n=>"●".repeat(n)+"○".repeat(4-n);
 const sorters={pressure:(a,b)=>b.pressure-a.pressure||a.dist-b.dist,close:(a,b)=>a.dist-b.dist,risk:(a,b)=>a.risk-b.risk,move:(a,b)=>b.pct-a.pct};
 const E0={triggers:[],setting_up:[],almost:[]};
-const getS=t=>t==="1d"||t==="1w"?D.setups[t]:(I&&I.setups&&I.setups[t])||E0;
+const getS=t=>t==="1d"||t==="1w"?(D.setups&&D.setups[t])||E0:(I&&I.setups&&I.setups[t])||E0;
+function index(){LV={};for(const t of ["1d","1w","15m","5m"]){const S=getS(t);for(const k of ["triggers","setting_up","almost"])for(const r of S[k]||[]){if(!LV[r.symbol])LV[r.symbol]=r}}}
+/* live clock */
+function stamp(o){if(!o)return null;if(o.ts)return o.ts*1000;const m=String(o.generated||"").match(/(\d+) (\w+) (\d+), (\d+):(\d+)/);return m?Date.parse(`${m[1]} ${m[2]} ${m[3]} ${m[4]}:${m[5]} GMT+0530`):null}
+function ago(ms){if(!ms)return"-";const m=Math.max(0,Math.round((Date.now()-ms)/60000));return m<1?"just now":m<60?m+" min ago":m<1440?Math.floor(m/60)+" h "+(m%60)+" min ago":Math.floor(m/1440)+" d ago"}
+function mkt(){const n=new Date(Date.now()+19800000),d=n.getUTCDay(),m=n.getUTCHours()*60+n.getUTCMinutes();return d>0&&d<6&&m>=555&&m<=930}
+function clock(){if(!D)return;const live=mkt(),a=stamp(I)||stamp(D.status),age=(Date.now()-a)/60000;
+const cl=!live?"o":age<30?"":age<90?"w":"b";
+$("#stat").innerHTML=`<span class="dot ${cl}"></span><b>${live?"Market open":"Market closed"}</b> · Daily scan ${esc(D.status.generated)} (${ago(stamp(D.status))}) · ${I?`Intraday ${esc(I.generated)} (${ago(stamp(I))})`:"Intraday not run yet"} · ${D.status.symbols} stocks`}
+setInterval(clock,20000);
+/* cards */
 function sc(r){return `<div class="sc" data-sym="${esc(r.symbol)}" data-tf="${r.tf}" data-e="${r.status==="trigger"?r.close:r.trigger}" data-st="${r.stop}" data-tr="${r.trigger}" data-t2="${r.t2??""}" data-t3="${r.t3??""}" data-rk="${r.risk}" data-cmp="${r.compressed?1:0}" data-qv="${r.quiet?1:0}" data-gr="${esc(r.group)}" data-cl="${r.close}">
-<div class="sh"><b>${esc(r.symbol)}</b><span class="chip">${TFL[r.tf]||r.tf}</span><span class="grp">${esc(r.group)}</span><button class="pin" data-p="${esc(r.symbol)}" title="Pin">${pins.has(r.symbol)?"★":"☆"}</button></div>
-<div class="px">₹${f(r.close,2)}<small class="${cls(r.pct)}">${r.pct>0?"+":""}${f(r.pct,2)}%</small></div>
+<div class="sh"><b>${esc(r.symbol)}</b><span class="chip pu">${TFL[r.tf]||r.tf}</span><span class="grp">${esc(r.group)}</span><button class="pin" data-p="${esc(r.symbol)}" title="Pin">${pins.has(r.symbol)?"★":"☆"}</button></div>
+<div class="px">₹${f(r.close,2)}<small class="${cls(r.pct)}">${sg(r.pct)}</small></div>
 <div class="lv"><div><i>Trigger</i>${f(r.trigger,2)}</div><div><i>Stop</i>${f(r.stop,2)}</div><div><i>Risk</i>${f(r.risk)}%</div></div>
 <div class="lv"><div><i>2R target</i>${f(r.t2,2)}</div><div><i>3R target</i>${f(r.t3,2)}</div><div><i>To trigger</i>${f(r.dist)}%</div></div>
 <div><span class="chip ${r.compressed?"ok":""}">${r.compressed?"Compressed":"Loose"}</span>${r.quiet?'<span class="chip hot">Quiet Volume</span>':""}<span class="chip">${f(r.width)}% box · ${r.bars} bars</span><span class="dots" title="Pressure">${dots(r.pressure)}</span></div></div>`}
 function cards(rows,msg){rows=rows.filter(r=>hit(r)&&(!pinOnly||pins.has(r.symbol))).sort(sorters[sort]);
-return rows.length?`<div class="bar"><span class="mute">${rows.length} stocks · click a card for the chart</span><button class="ib" style="background:var(--acc);border:0" data-copy="${rows.map(r=>"NSE:"+r.symbol).join(",")}">Copy for TradingView</button></div><div class="grid">${rows.map(sc).join("")}</div>`:empty("Nothing here right now",msg||"Check again after the next scan.")}
+return rows.length?`<div class="bar"><span class="mute">${rows.length} stocks · click a card for details and the chart</span><button class="ib a" data-copy="${rows.map(r=>"NSE:"+r.symbol).join(",")}">Copy for TradingView</button></div><div class="grid">${rows.map(sc).join("")}</div>`:empty("Nothing here right now",msg||"Check again after the next scan.")}
 function intraNote(){return (tf==="15m"||tf==="5m")&&!I?empty("Intraday data not available yet","The 15 and 5 minute scan runs every 15 minutes while the market is open (9:15 to 15:30 IST). Run the Intraday scan workflow once to create it."):""}
-function controls(extra=""){return `<div class="bar"><div class="seg">${Object.keys(TFL).map(k=>`<button class="${tf===k?"on":""}" data-tf="${k}">${TFL[k]}</button>`).join("")}</div>${extra}<select id="so"><option value="pressure">Sort: Pressure</option><option value="close">Sort: Closest to trigger</option><option value="risk">Sort: Lowest risk</option><option value="move">Sort: Move</option></select><label><input type="checkbox" id="po" ${pinOnly?"checked":""}>Pinned only</label></div>`}
+function controls(extra=""){return `<div class="bar"><div class="seg">${Object.keys(TFL).map(k=>`<button class="${tf===k?"on":""}" data-tf="${k}">${TFL[k]} · ${(getS(k).triggers.length+getS(k).setting_up.length)}</button>`).join("")}</div>${extra}<select id="so"><option value="pressure">Sort: Pressure</option><option value="close">Sort: Closest to trigger</option><option value="risk">Sort: Lowest risk</option><option value="move">Sort: Move</option></select><label><input type="checkbox" id="po" ${pinOnly?"checked":""}>Pinned only</label></div>`}
 const arrow=g=>g.prev_rank==null?"":g.rank_chg>0?`<span class="chip up">▲ ${g.rank_chg}</span>`:g.rank_chg<0?`<span class="chip dn">▼ ${-g.rank_chg}</span>`:`<span class="chip">• 0</span>`;
 const pts=v=>`<span class="${cls(v)}">${v>0?"+":""}${v}</span>`;
 function story(g){return `<b>${esc(g.group)}</b> is ranked <b>${g.rank} of ${g.total}</b> groups`+(g.prev_rank!=null?`, ${g.rank_chg>0?"up "+g.rank_chg+" places":g.rank_chg<0?"down "+(-g.rank_chg)+" places":"unchanged"} over the last 5 sessions (from ${g.prev_rank}). `:". ")+`${g.above50}% of its stocks sit above their 50-day average (${g.above50_chg>=0?"+":""}${g.above50_chg} pts) and ${g.near}% are near a 52-week high (${g.near_chg>=0?"+":""}${g.near_chg} pts). Median RS is ${g.rs_med}, and its staying power reads <b>${g.staying}</b>.`}
-function boardCard(g,i){return `<div class="card" style="margin-bottom:10px"><div class="rank"><div class="num">${i+1}</div><div style="flex:1;min-width:0"><b>${esc(g.group)}</b><div class="mute" style="font-size:12px">${g.front} of ${g.n} front-runners · ${g.near}% near 52-week high</div></div><span class="chip">#${g.rank} of ${g.total}</span>${arrow(g)}<span class="chip ok">Score ${g.score}</span></div>
-<div class="meter"><i style="width:${g.score}%"></i></div><span class="chip hot">${g.status}</span><span class="chip ${g.verdict==="Improving"?"up":g.verdict==="Weakening"?"dn":""}">${g.verdict}</span><span class="chip">Participation ${g.participation}</span><span class="chip">1W <span class="${cls(g.r1w)}">${f(g.r1w)}%</span></span><span class="chip">1M <span class="${cls(g.r1m)}">${f(g.r1m)}%</span></span>
-<div>${g.standouts.map(x=>`<span class="chip ${x.front?"ok":""}" data-chart="${esc(x.symbol)}" style="cursor:pointer">${esc(x.symbol)} · RS ${x.rs}${x.tag?" · "+esc(x.tag):""}</span>`).join("")}</div></div>`}
-function overview(){const m=D.market,b=D.leadership.board;
-const col={"Full Size":"var(--good)","Reduced":"var(--warn)","Defensive":"#e0702a","Stand Aside":"var(--bad)"}[m.stance]||"var(--acc)";
-const all=["1d","1w","15m","5m"].flatMap(t=>[...getS(t).triggers,...getS(t).setting_up]).filter(r=>r.compressed&&hit(r)).sort(sorters.pressure).slice(0,10);
+/* stock tile (under a group) */
+function tile(x,g){const L=LV[x.symbol];
+return `<div class="st" data-stock="${esc(x.symbol)}" data-g="${esc(g.group)}"><div class="sh"><b>${esc(x.symbol)}</b>${x.front?'<span class="chip ok">Front-runner</span>':""}<span style="flex:1"></span><button class="pin" data-p="${esc(x.symbol)}">${pins.has(x.symbol)?"★":"☆"}</button></div>
+<div class="px">${x.close!=null?"₹"+f(x.close,2):"RS "+x.rs}${x.r1d!=null?`<small class="${cls(x.r1d)}">${sg(x.r1d)}</small>`:""}</div>
+<div class="meter"><i style="width:${x.rs}%"></i></div>
+<div class="kv"><span>Strength (RS)</span><b>${x.rs}</b></div><div class="kv"><span>From 52-week high</span><b>${f(x.from_high)}%</b></div><div class="kv"><span>1 week</span><b class="${cls(x.r1w)}">${sg(x.r1w)}</b></div>${x.r1m!=null?`<div class="kv"><span>1 month</span><b class="${cls(x.r1m)}">${sg(x.r1m)}</b></div>`:""}
+<div>${x.tag?`<span class="chip hot">${esc(x.tag)}</span>`:""}${L?`<span class="chip pu">${TFL[L.tf]} ${L.status==="trigger"?"trigger":"setup"}</span>`:""}</div>${L?`<div class="kv"><span>Trigger / Stop</span><b>${f(L.trigger,2)} / ${f(L.stop,2)}</b></div>`:""}</div>`}
+function boardCard(g,i){const o=open.has(g.group),has=g.rank!=null;
+return `<div class="card ${o?"open":""}" style="margin-bottom:10px"><div class="rank" data-g="${esc(g.group)}"><div class="num">${i+1}</div><div style="flex:1;min-width:0"><b>${esc(g.group)}</b><div class="mute" style="font-size:12px">${g.front} of ${g.n} front-runners · ${g.near}% near 52-week high</div></div>${has?`<span class="chip">#${g.rank} of ${g.total}</span>`:""}${has?arrow(g):""}<span class="chip ok">Score ${g.score}</span><span class="caret">▶</span></div>
+<div class="meter"><i style="width:${g.score}%"></i></div><span class="chip hot">${g.status||""}</span>${g.verdict?`<span class="chip ${g.verdict==="Improving"?"up":g.verdict==="Weakening"?"dn":""}">${g.verdict}</span>`:""}<span class="chip pu">Participation ${g.participation}</span><span class="chip">1W <span class="${cls(g.r1w)}">${sg(g.r1w)}</span></span><span class="chip">1M <span class="${cls(g.r1m)}">${sg(g.r1m)}</span></span>
+${o?`<div class="tiles">${g.standouts.map(x=>tile(x,g)).join("")}</div>`:`<div class="mute" style="font-size:12px;margin-top:4px">Click to see ${g.standouts.length} stocks</div>`}</div>`}
+/* charts (svg) */
+function donut(parts){const t=parts.reduce((a,p)=>a+p[1],0)||1;let a=-Math.PI/2,s="";const R=52,r=32;
+for(const [n,v,c] of parts){if(!v)continue;const b=a+2*Math.PI*v/t,l=b-a>Math.PI?1:0;
+const p=(ang,rad)=>[70+rad*Math.cos(ang),70+rad*Math.sin(ang)].map(x=>x.toFixed(1)).join(" ");
+s+=v===t?`<circle cx="70" cy="70" r="${(R+r)/2}" fill="none" stroke="${c}" stroke-width="${R-r}"/>`:`<path d="M${p(a,R)} A${R} ${R} 0 ${l} 1 ${p(b,R)} L${p(b,r)} A${r} ${r} 0 ${l} 0 ${p(a,r)}Z" fill="${c}"/>`;a=b}
+return `<svg viewBox="0 0 140 140" width="130" height="130">${s}<text x="70" y="75" text-anchor="middle" font-size="20" font-weight="900" fill="currentColor">${t}</text></svg>`}
+function charts(){const G=D.leadership.groups,m=D.market;const cnt=k=>G.filter(g=>g.status===k).length;
+const parts=[["Surging",cnt("Surging"),"#a63a73"],["Emerging",cnt("Emerging"),"#f5a623"],["Dormant",G.length-cnt("Surging")-cnt("Emerging"),"#6c4fb5"]];
+const top=[...G].sort((a,b)=>b.score-a.score).slice(0,6),mx=Math.max(1,...top.map(g=>g.score));
+const bars=["#232d66","#6c4fb5","#a63a73","#f26f78","#f5a623","#fcd34d"];
+const row=(l,v,c,w)=>`<div class="kv" style="margin:6px 0;align-items:center"><span style="width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l)}</span><div style="flex:1;height:12px;background:var(--bg);border-radius:99px;margin:0 8px"><i style="display:block;height:100%;width:${w}%;background:${c};border-radius:99px"></i></div><b>${v}</b></div>`;
+const tl=["1d","1w","15m","5m"],tmx=Math.max(1,...tl.map(k=>getS(k).triggers.length+getS(k).setting_up.length));
+return `<div class="charts"><div class="card"><h3>Group status</h3><div style="display:flex;gap:12px;align-items:center;color:var(--ink)">${donut(parts)}<div>${parts.map(p=>`<div class="kv" style="gap:10px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${p[2]}"></i> ${p[0]}</span><b>${p[1]}</b></div>`).join("")}</div></div></div>
+<div class="card"><h3>Top groups by score</h3>${top.map((g,i)=>row(g.group,g.score,bars[i],g.score/mx*100)).join("")||'<span class="mute">Waiting for data</span>'}</div>
+<div class="card"><h3>Active setups by timeframe</h3>${tl.map((k,i)=>{const n=getS(k).triggers.length+getS(k).setting_up.length;return row(TFL[k],n,bars[i+1],n/tmx*100)}).join("")}</div>
+<div class="card"><h3>Participation</h3>${row("Above 50-day avg",m.above50+"%","#232d66",m.above50)}${row("Near 52-week high",Math.round(m.near_high/Math.max(m.universe,1)*100)+"%","#f5a623",m.near_high/Math.max(m.universe,1)*100)}${row("Front-runners",m.front,"#a63a73",Math.min(100,m.front/Math.max(m.universe,1)*500))}</div></div>`}
+function overview(){const m=D.market,b=D.leadership.board.filter(g=>!q||g.group.toUpperCase().includes(q)||g.standouts.some(x=>x.symbol.includes(q)));
+const col={"Full Size":"var(--good)","Reduced":"var(--warn)","Defensive":"#e0702a","Stand Aside":"var(--bad)"}[m.stance]||"var(--acc2)";
+const all=["1d","1w","15m","5m"].flatMap(t=>[...getS(t).triggers,...getS(t).setting_up]).filter(r=>r.compressed&&hit(r)).sort(sorters.pressure).slice(0,12);
 return `<div class="card hero" style="--st:${col}"><div><div class="mute">Thrust Gauge</div><div class="stance">${esc(m.stance)}</div><div class="mute">Suggested size ${m.size*100}% of normal</div></div>
 <div class="stats"><div class="stat"><span class="mute">Up vs down movers</span><b>${m.ratio}</b><span class="mute">${m.up} up · ${m.down} down</span></div><div class="stat"><span class="mute">Above 50-day avg</span><b>${m.above50}%</b></div><div class="stat"><span class="mute">Near 52-week high</span><b>${m.near_high}</b><span class="mute">of ${m.universe}</span></div><div class="stat"><span class="mute">Front-runners</span><b>${m.front}</b></div></div></div>
-<div class="two"><section><h2>Compressed bases to watch <span class="mute" style="font-weight:400;font-size:12px">all timeframes</span></h2>${all.length?`<div class="grid">${all.map(sc).join("")}</div><p><button class="ib" style="background:var(--acc);border:0" data-t="compressed">See all compressed bases →</button></p>`:empty("No compressed bases right now","They appear here after the next scan.")}</section>
-<section><h2>Leadership Board</h2>${b.length?b.map(boardCard).join(""):empty("Groups are still being classified","Run the scan a few more times. It labels 80 stocks per run.")}</section></div>`}
-function themes(){const all=D.leadership.groups;let rows=all.filter(g=>tv==="All"||g.verdict===tv).filter(g=>!q||g.group.toUpperCase().includes(q)).sort((a,b)=>a.rank-b.rank);
+${charts()}
+<div class="two"><section><h2>Compressed bases to watch</h2>${all.length?`<div class="grid">${all.map(sc).join("")}</div><p><button class="ib a" data-t="compressed">See all compressed bases →</button></p>`:empty("No compressed bases right now","They appear here after the next scan.")}</section>
+<section><h2>Leadership Board <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">click a group to see its stocks</span></h2>${b.length?b.map(boardCard).join(""):empty("Groups are still being classified","Run the scan a few more times. It labels about 120 stocks per run.")}</section></div>`}
+function themes(){const all=D.leadership.groups.filter(g=>g.rank!=null);let rows=all.filter(g=>tv==="All"||g.verdict===tv).filter(g=>!q||g.group.toUpperCase().includes(q)).sort((a,b)=>a.rank-b.rank);
+if(!all.length)return empty("Theme Tracker needs the latest backend","Upload the updated backend/run.py and config/settings.yaml, then run Scan and publish.");
 const lead=all.filter(g=>g.verdict==="Improving").sort((a,b)=>a.rank-b.rank).slice(0,2);
-return `<h2>Theme Tracker <span class="mute" style="font-weight:400;font-size:12px">rank now vs 5 sessions ago</span></h2>
+return `<h2>Theme Tracker <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">rank now vs 5 sessions ago</span></h2>
 <div class="card story">${lead.length?lead.map(g=>`<p>${story(g)}</p>`).join(""):'<span class="mute">No group is clearly improving today.</span>'}</div>
 <div class="bar"><div class="seg">${["Improving","Steady","Weakening","All"].map(k=>`<button class="${tv===k?"on":""}" data-tv="${k}">${k}</button>`).join("")}</div><span class="mute">${rows.length} groups</span></div>
 <div class="card"><div class="scroll"><table><thead><tr><th>Group</th><th>Trend</th><th class="r">Rank (5 sessions ago → now)</th><th class="r">Above 50-day avg (pts)</th><th class="r">Near 52-week high (pts)</th><th class="r">Median RS</th><th>Staying power</th></tr></thead><tbody>${rows.length?rows.map(g=>`<tr><td><b>${esc(g.group)}</b></td><td class="v ${g.verdict}">${g.verdict}</td><td class="r">${g.prev_rank??"-"} → ${g.rank} <span class="mute">of ${g.total}</span> ${arrow(g)}</td><td class="r">${g.above50}% ${pts(g.above50_chg)}</td><td class="r">${g.near}% ${pts(g.near_chg)}</td><td class="r">${g.rs_med}</td><td><span class="chip ${g.staying==="Holding"?"ok":"warn"}">${g.staying}</span></td></tr>`).join(""):'<tr><td colspan="7" class="mute">No groups in this view.</td></tr>'}</tbody></table></div></div>`}
@@ -113,37 +155,48 @@ return `<h2>Compressed bases</h2><p class="mute" style="margin:0 0 8px">Stocks s
 function setups(){const S=getS(tf);const lab={triggers:"Triggers",setting_up:"Setting Up",almost:"Almost Ready"};
 return `${controls(`<div class="seg">${Object.keys(lab).map(k=>`<button class="${sub===k?"on":""}" data-sub="${k}">${lab[k]} (${S[k].length})</button>`).join("")}</div>`)}${intraNote()||cards(S[sub])}`}
 function leaders(){const L=D.leadership;
-return `<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card"><h3>All groups</h3><div class="scroll"><table><thead><tr><th>Group</th><th class="r">Score</th><th>Status</th><th>Participation</th><th class="r">Leaders</th><th class="r">1W %</th></tr></thead><tbody>${L.groups.filter(g=>!q||g.group.toUpperCase().includes(q)).map(g=>`<tr><td><b>${esc(g.group)}</b></td><td class="r">${g.score}</td><td>${g.status}</td><td>${g.participation}</td><td class="r">${g.front}/${g.n}</td><td class="r ${cls(g.r1w)}">${f(g.r1w)}</td></tr>`).join("")}</tbody></table></div></div>
-<div class="card"><h3>Front-runners <span class="mute" style="font-weight:400;font-size:12px">click a row for the chart</span></h3><div class="scroll"><table><thead><tr><th></th><th>Symbol</th><th>Group</th><th class="r">RS</th><th class="r">From high %</th><th class="r">1W %</th><th>Setup</th></tr></thead><tbody>${L.front_runners.filter(x=>!q||x.symbol.includes(q)||x.group.toUpperCase().includes(q)).map(x=>`<tr data-chart="${esc(x.symbol)}"><td><button class="pin" data-p="${esc(x.symbol)}">${pins.has(x.symbol)?"★":"☆"}</button></td><td><b>${esc(x.symbol)}</b></td><td>${esc(x.group)}</td><td class="r">${x.rs}</td><td class="r">${f(x.from_high)}</td><td class="r ${cls(x.r1w)}">${f(x.r1w)}</td><td>${esc(x.tag)}</td></tr>`).join("")}</tbody></table></div></div></div>`}
+return `<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card"><h3>All groups</h3><div class="scroll"><table><thead><tr><th>Group</th><th class="r">Score</th><th>Status</th><th>Participation</th><th class="r">Leaders</th><th class="r">1W %</th></tr></thead><tbody>${L.groups.filter(g=>!q||g.group.toUpperCase().includes(q)).map(g=>`<tr><td><b>${esc(g.group)}</b></td><td class="r">${g.score}</td><td>${g.status||""}</td><td>${g.participation}</td><td class="r">${g.front}/${g.n}</td><td class="r ${cls(g.r1w)}">${f(g.r1w)}</td></tr>`).join("")}</tbody></table></div></div>
+<div class="card"><h3>Front-runners <span class="mute" style="font-weight:400;font-size:12px">click a row for details</span></h3><div class="scroll"><table><thead><tr><th></th><th>Symbol</th><th>Group</th><th class="r">RS</th><th class="r">From high %</th><th class="r">1W %</th><th>Setup</th></tr></thead><tbody>${L.front_runners.filter(x=>!q||x.symbol.includes(q)||x.group.toUpperCase().includes(q)).map(x=>`<tr data-chart="${esc(x.symbol)}"><td><button class="pin" data-p="${esc(x.symbol)}">${pins.has(x.symbol)?"★":"☆"}</button></td><td><b>${esc(x.symbol)}</b></td><td>${esc(x.group)}</td><td class="r">${x.rs}</td><td class="r">${f(x.from_high)}</td><td class="r ${cls(x.r1w)}">${f(x.r1w)}</td><td>${esc(x.tag)}</td></tr>`).join("")}</tbody></table></div></div></div>`}
 function planner(){return `<div class="card" style="max-width:900px"><h3>Quantity Planner</h3><div class="plan"><label>Capital (₹)<input id="p1" type="number" value="${P.cap}"></label><label>Risk per trade (%)<input id="p2" type="number" step="0.1" value="${P.risk}"></label><label>Entry (₹)<input id="p3" type="number" step="0.05" value="${P.entry}"></label><label>Stop (₹)<input id="p4" type="number" step="0.05" value="${P.stop}"></label></div><div class="res" id="po2"></div></div>`}
 function plan(){const c=+$("#p1").value,r=+$("#p2").value,e=+$("#p3").value,s=+$("#p4").value;P={cap:c,risk:r,entry:$("#p3").value,stop:$("#p4").value};const ps=e-s;
 $("#po2").innerHTML=ps>0&&c>0&&r>0?(()=>{const n=Math.floor(c*r/100/ps);return `Quantity ${n}<div class="mute" style="font-size:14px;font-weight:400">Amount ₹${Math.round(n*e).toLocaleString("en-IN")} · Risk ₹${Math.round(n*ps).toLocaleString("en-IN")} · 2R ₹${f(e+2*ps,2)} · 3R ₹${f(e+3*ps,2)}</div>`})():'<span class="mute" style="font-size:14px;font-weight:400">Enter an entry above the stop.</span>'}
 function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
-if(!D)return;$("#app").innerHTML={overview,themes,compressed,setups,leaders,planner}[tab]();
+if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,leaders,planner}[tab]();scrollTo(0,y);
 if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};
-if(tab==="planner"){["p1","p2","p3","p4"].forEach(i=>$("#"+i).oninput=plan);plan()}}
-/* TradingView popup */
-function loadTV(cb){if(window.TradingView)return cb();const s=document.createElement("script");s.src="https://s3.tradingview.com/tv.js";s.onload=cb;s.onerror=()=>{$("#tvc").innerHTML=empty("Chart could not load","Use the Open in TradingView button on the right.")};document.head.appendChild(s)}
+if(tab==="planner"){["p1","p2","p3","p4"].forEach(i=>$("#"+i).oninput=plan);plan()}clock()}
+/* popup */
 function drawChart(){if(!cur)return;const u=k=>"https://www.tradingview.com/chart/?symbol=NSE%3A"+encodeURIComponent(cur.sym)+"&interval="+TVI[k];
-$("#tvc").innerHTML=`<div style="display:grid;place-items:center;height:100%;padding:20px"><div style="text-align:center;max-width:460px"><h3 style="font-size:20px">${esc(cur.sym)} chart</h3><p class="mute">TradingView does not allow NSE stocks inside other websites, so the chart opens on TradingView itself in a new tab, with live data and all drawing tools.</p><a class="btn p" target="_blank" rel="noopener" href="${u(cur.tf)}" style="font-size:16px;padding:13px">Open ${TFL[cur.tf]} chart ↗</a><div class="seg" style="margin-top:12px">${["5m","15m","1d","1w"].map(k=>`<a target="_blank" rel="noopener" href="${u(k)}" style="text-decoration:none;color:var(--ink);padding:6px 13px;font-weight:600">${TFL[k]}</a>`).join("")}</div></div></div>`}
-function side(){const c=cur,has=c.e!=null&&c.e!=="";
-$("#ms").innerHTML=(has?`<div class="mute" style="font-size:12px">Levels from the ${TFL[c.rtf]||""} scan</div><div class="lv"><div><i>Close</i>${f(c.cl,2)}</div><div><i>Trigger</i>${f(c.tr,2)}</div><div><i>Stop</i>${f(c.st,2)}</div><div><i>Risk</i>${f(c.rk)}%</div><div><i>2R target</i>${f(c.t2,2)}</div><div><i>3R target</i>${f(c.t3,2)}</div></div><div>${c.cmp?'<span class="chip ok">Compressed</span>':'<span class="chip">Loose</span>'}${c.qv?'<span class="chip hot">Quiet Volume</span>':""}</div><div class="mute" style="font-size:12px;margin-top:6px">Add these as lines on the chart with the horizontal-line tool.</div><button class="btn p" id="bp">Plan this trade</button>`:`<div class="mute">No scan levels for this view. This stock is a front-runner, not an active setup.</div>`)+`<a class="btn s" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(c.sym)}">Open in TradingView</a><button class="btn s" id="bpin">${pins.has(c.sym)?"★ Pinned":"☆ Pin"}</button>`;
+$("#tvc").innerHTML=`<div style="display:grid;place-items:center;height:100%;padding:24px"><div style="text-align:center;max-width:460px"><h3 style="font-size:20px">${esc(cur.sym)} chart</h3><p class="mute">TradingView does not allow NSE stocks inside other websites, so the chart opens on TradingView itself in a new tab, with live data and all drawing tools.</p><a class="btn p" target="_blank" rel="noopener" href="${u(cur.tf)}" style="font-size:16px;padding:13px">Open ${TFL[cur.tf]} chart ↗</a><div class="seg" style="margin-top:12px">${["5m","15m","1d","1w"].map(k=>`<a target="_blank" rel="noopener" href="${u(k)}" style="text-decoration:none;color:var(--ink);padding:6px 13px;font-weight:700">${TFL[k]}</a>`).join("")}</div></div></div>`}
+function side(){const c=cur,has=c.e!=null&&c.e!=="",x=c.x;
+$("#ms").innerHTML=(has?`<div class="mute" style="font-size:12px">Levels from the ${TFL[c.rtf]||""} scan</div><div class="lv"><div><i>Close</i>${f(c.cl,2)}</div><div><i>Trigger</i>${f(c.tr,2)}</div><div><i>Stop</i>${f(c.st,2)}</div><div><i>Risk</i>${f(c.rk)}%</div><div><i>2R target</i>${f(c.t2,2)}</div><div><i>3R target</i>${f(c.t3,2)}</div></div><div>${c.cmp?'<span class="chip ok">Compressed</span>':'<span class="chip">Loose</span>'}${c.qv?'<span class="chip hot">Quiet Volume</span>':""}</div><div class="mute" style="font-size:12px;margin-top:6px">Add these as lines on the chart with the horizontal-line tool.</div><button class="btn p" id="bp">Plan this trade</button>`:"")+(x?`<div class="lv" style="margin-top:8px">${x.close!=null?`<div><i>Price</i>${f(x.close,2)}</div>`:""}<div><i>Strength (RS)</i>${x.rs}</div><div><i>From 52w high</i>${f(x.from_high)}%</div><div><i>1 week</i>${sg(x.r1w)}</div></div>`:"")+(!has&&!x?'<div class="mute">No active setup for this stock.</div>':"")+`<a class="btn s" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(c.sym)}">Open in TradingView</a><button class="btn s" id="bpin">${pins.has(c.sym)?"★ Pinned":"☆ Pin"}</button>`;
 if($("#bp"))$("#bp").onclick=()=>{P.entry=c.e;P.stop=c.st;closeChart();tab="planner";render()};$("#bpin").onclick=()=>{pins.has(c.sym)?pins.delete(c.sym):pins.add(c.sym);save();side();render()}}
 function openChart(o){cur=o;cur.rtf=o.tf;$("#mt").textContent=o.sym;$("#ml").textContent=o.gr||"";
 $("#mi").innerHTML=["5m","15m","1d","1w"].map(k=>`<button class="${cur.tf===k?"on":""}" data-mi="${k}">${TFL[k]}</button>`).join("");side();$("#md").hidden=false;document.body.style.overflow="hidden";drawChart()}
-function closeChart(){$("#md").hidden=true;document.body.style.overflow="";$("#tvc").innerHTML="";cur=null}
+function closeChart(){$("#md").hidden=true;document.body.style.overflow="";cur=null}
+function openSym(sym,grp,x){const r=LV[sym];if(r)return openChart({sym,tf:r.tf,e:r.status==="trigger"?r.close:r.trigger,st:r.stop,tr:r.trigger,t2:r.t2,t3:r.t3,rk:r.risk,cl:r.close,cmp:r.compressed,qv:r.quiet,gr:r.group,x});openChart({sym,tf:"1d",gr:grp,x})}
 $("#mx").onclick=closeChart;$("#md").onclick=e=>{if(e.target.id==="md")closeChart()};document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#md").hidden)closeChart()});
+function findStock(sym){for(const g of D.leadership.groups)for(const x of g.standouts)if(x.symbol===sym)return [x,g.group];const x=D.leadership.front_runners.find(z=>z.symbol===sym);return x?[x,x.group]:[null,""]}
 document.addEventListener("click",e=>{const t=e.target;
 if(t.dataset.mi){cur.tf=t.dataset.mi;$("#mi").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.mi===cur.tf));return drawChart()}
 if(t.dataset.t){tab=t.dataset.t;scrollTo(0,0);return render()}
 if(t.dataset.tf){tf=t.dataset.tf;return render()}if(t.dataset.tv){tv=t.dataset.tv;return render()}if(t.dataset.sub){sub=t.dataset.sub;return render()}
 if(t.dataset.p){e.stopPropagation();pins.has(t.dataset.p)?pins.delete(t.dataset.p):pins.add(t.dataset.p);save();return render()}
 if(t.dataset.copy){navigator.clipboard&&navigator.clipboard.writeText(t.dataset.copy);t.textContent="Copied ✓";return}
-const c=t.closest(".sc");if(c){const d=c.dataset;return openChart({sym:d.sym,tf:d.tf,e:d.e,st:d.st,tr:d.tr,t2:d.t2,t3:d.t3,rk:d.rk,cl:d.cl,cmp:d.cmp==="1",qv:d.qv==="1",gr:d.gr})}
-const r=t.closest("[data-chart]");if(r)openChart({sym:r.dataset.chart,tf:"1d"})});
-fetch("data/data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{D=d;
-return fetch("data/intraday.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null)}).then(i=>{I=i;
-$("#stat").textContent=`Daily scan ${D.status.generated} · data to ${D.status.data_date} · ${D.status.symbols} stocks`+(I?` · Intraday ${I.generated}`:"");render()})
-.catch(()=>{$("#app").innerHTML=empty("Data not available yet","Run the Scan and publish workflow once, then refresh.")});
-render();
+const s=t.closest(".st");if(s){const [x,g]=findStock(s.dataset.stock);return openSym(s.dataset.stock,s.dataset.g||g,x)}
+const gh=t.closest(".rank[data-g]");if(gh){const k=gh.dataset.g;open.has(k)?open.delete(k):open.add(k);return render()}
+const c=t.closest(".sc");if(c){const d=c.dataset;return openChart({sym:d.sym,tf:d.tf,e:d.e,st:d.st,tr:d.tr,t2:d.t2,t3:d.t3,rk:d.rk,cl:d.cl,cmp:d.cmp==="1",qv:d.qv==="1",gr:d.gr,x:findStock(d.sym)[0]})}
+const r=t.closest("[data-chart]");if(r){const [x,g]=findStock(r.dataset.chart);openSym(r.dataset.chart,g,x)}});
+/* loading + auto refresh */
+const J=u=>fetch(u+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+let busy=false;
+async function load(manual){if(busy)return;busy=true;const b=$("#rf");if(manual)b.textContent="Refreshing…";
+const d=await J("data/data.json"),i=await J("data/intraday.json");busy=false;
+if(!d){if(!D)$("#app").innerHTML=empty("Data not available yet","Run the Scan and publish workflow once, then refresh.");b.textContent="Refresh now";return}
+const changed=!D||d.status.generated!==D.status.generated||(i&&(!I||i.generated!==I.generated));
+D=d;I=i;b.textContent="Refresh now";
+if(changed&&$("#md").hidden&&!document.activeElement.matches("input,select"))render();else clock()}
+$("#rf").onclick=()=>load(true);
+setInterval(()=>{if(!document.hidden)load()},120000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+render();load();
 </script></body></html>
