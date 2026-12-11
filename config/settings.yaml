@@ -11,6 +11,7 @@ tf:
   15m: {alive_bars: 26, min_bars: 210, lookback: 40, rise: 10, max_ext: 3, base_bars: 12, max_width: 1.5, stack: true, need_base: true, interval: 15m, period: 60d, minutes: 15}
 leadership:
   min_value_cr: 2
+  closed_bars_only: true
   rs_min: 94
   within_pct: 15
   near_high_pct: 10

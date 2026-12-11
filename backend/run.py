@@ -520,8 +520,13 @@ def main():
     for k, label in (("triggers", "Trigger"), ("setting_up", "Setting Up")):
         for r in setups["1d"][k]:
             tags[r["symbol"]] = label
-    df, board, fronts = leadership(frames, grp, tags)
     now = dt.datetime.now(IST)
+    lframes = frames
+    if L.get("closed_bars_only", True) and now.weekday() < 5 and now.hour < 16:
+        # Leading groups, strength ratings and the Thrust Gauge use finished daily bars only, so the
+        # ranking does not wobble with today's half-finished candle. Triggers still use the live bar.
+        lframes = {s: (d.iloc[:-1] if d.index[-1].date() == now.date() else d) for s, d in frames.items()}
+    df, board, fronts = leadership(lframes, grp, tags)
     strength = dict(rs={r.symbol: int(r.rs) for r in df.itertuples()},
                     front=sorted(df[df.front].symbol), gstatus={g["group"]: g["status"] for g in board})
     for tf in ("1d", "1w"):
