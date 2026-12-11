@@ -70,7 +70,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>(
 const f=(v,d=1)=>v==null||v===""||isNaN(v)?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
 const sg=v=>v==null||isNaN(v)?"-":(v>0?"+":"")+Number(v).toFixed(1)+"%";
 const TFL={"1d":"Daily","1w":"Weekly","2h":"2 hour","15m":"15 min"},TVI={"1d":"D","1w":"W","2h":"120","15m":"15"};
-let MC=null,MB=null,noSA=false,agRs=true,agSg=true,agSa=true,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
+let lastCheck=0,seenMc=null,MC=null,MB=null,mst="any",agRs=true,agSg=true,agSa=true,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
 try{pins=new Set(JSON.parse(localStorage.getItem("mc-pins")||"[]"))}catch(e){}
 const save=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
 const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["technical","Technical Basis"],["agrade","A-Grade Setups"],["leaders","Leaders"],["lab","Results Lab"],["planner","Quantity Planner"]];
@@ -92,7 +92,8 @@ function ago(ms){if(!ms)return"-";const m=Math.max(0,Math.round((Date.now()-ms)/
 function mkt(){const n=new Date(Date.now()+19800000),d=n.getUTCDay(),m=n.getUTCHours()*60+n.getUTCMinutes();return d>0&&d<6&&m>=555&&m<=930}
 function clock(){if(!D)return;const live=mkt(),a=stamp(I)||stamp(D.status),age=(Date.now()-a)/60000;
 const cl=!live?"o":age<30?"":age<90?"w":"b";
-$("#stat").innerHTML=`<span class="dot ${cl}"></span><b>${live?"Market open":"Market closed"}</b> · Daily scan ${esc(D.status.generated)} (${ago(stamp(D.status))}) · ${I?`Intraday ${esc(I.generated)} (${ago(stamp(I))})`:"Intraday not run yet"} · ${D.status.symbols} stocks`}
+const late=live&&age>30?' · <b style="color:var(--dn,#c0392b)">newest scan is running late</b>':"",chk=lastCheck?" · page checked "+new Date(lastCheck+19800000).toISOString().slice(11,16):"";
+$("#stat").innerHTML=`<span class="dot ${cl}"></span><b>${live?"Market open":"Market closed"}</b> · Daily scan ${esc(D.status.generated)} (${ago(stamp(D.status))}) · ${I?`Intraday ${esc(I.generated)} (${ago(stamp(I))})`:"Intraday not run yet"} · ${D.status.symbols} stocks${late}${chk}`}
 setInterval(clock,20000);
 /* cards */
 function sc(r){return `<div class="sc" data-sym="${esc(r.symbol)}" data-tf="${r.tf}" data-e="${r.status==="trigger"?r.close:r.trigger}" data-st="${r.stop}" data-tr="${r.trigger}" data-t2="${r.t2??""}" data-t3="${r.t3??""}" data-rk="${r.risk}" data-cmp="${r.compressed?1:0}" data-qv="${r.quiet?1:0}" data-vx="${r.vol_x??""}" data-rs="${r.rs??""}" data-gs="${esc(r.gstatus||"")}" data-gr="${esc(r.group)}" data-cl="${r.close}">
@@ -161,12 +162,14 @@ return `<h2>Theme Tracker <span class="mute" style="font-weight:400;font-size:12
 <div class="card story">${lead.length?lead.map(g=>`<p>${story(g)}</p>`).join(""):'<span class="mute">No group is clearly improving today.</span>'}</div>
 <div class="bar"><div class="seg">${["Improving","Steady","Weakening","All"].map(k=>`<button class="${tv===k?"on":""}" data-tv="${k}">${k}</button>`).join("")}</div><span class="mute">${rows.length} groups</span></div>
 <div class="card"><div class="scroll"><table><thead><tr><th>Group</th><th>Trend</th><th class="r">Rank (5 sessions ago → now)</th><th class="r">Above 50-day avg (pts)</th><th class="r">Near 52-week high (pts)</th><th class="r">Median RS</th><th>Staying power</th></tr></thead><tbody>${rows.length?rows.map(g=>`<tr><td><b>${esc(g.group)}</b></td><td class="v ${g.verdict}">${g.verdict}</td><td class="r">${g.prev_rank??"-"} → ${g.rank} <span class="mute">of ${g.total}</span> ${arrow(g)}</td><td class="r">${g.above50}% ${pts(g.above50_chg)}</td><td class="r">${g.near}% ${pts(g.near_chg)}</td><td class="r">${g.rs_med}</td><td><span class="chip ${g.staying==="Holding"?"ok":"warn"}">${g.staying}</span></td></tr>`).join(""):'<tr><td colspan="7" class="mute">No groups in this view.</td></tr>'}</tbody></table></div></div>`}
+const mstHide=()=>{const s=D.market&&D.market.stance;return (mst==="nosa"&&s==="Stand Aside")||(mst==="good"&&!["Full Size","Reduced"].includes(s))};
+const mstSel=()=>`<select id="sao" title="Uses the Thrust Gauge on the Overview page. Applies to today's lists only."><option value="any"${mst==="any"?" selected":""}>Market: any</option><option value="nosa"${mst==="nosa"?" selected":""}>Market: skip Stand Aside</option><option value="good"${mst==="good"?" selected":""}>Market: Full Size or Reduced only</option></select>`;
 function compressed(){const S=getS(tf);const live=view==="live";
 const rows=live?(S.breakouts||[]):[...S.triggers,...S.setting_up].filter(r=>r.compressed);
 const vs=`<div class="seg" style="margin-bottom:10px"><button class="${!live?"on":""}" data-view="wait">Waiting to trigger</button><button class="${live?"on":""}" data-view="live">Breakouts alive</button></div>`;
-const sa=D.market&&D.market.stance==="Stand Aside",skip=noSA&&sa&&!live;
-const stc=`<div class="bar"><span class="chip ${sa?"dn":"ok"}">Market stance: ${esc(D.market?D.market.stance:"-")}</span><label title="Hides the waiting list on days the Thrust Gauge says Stand Aside. In your 10-year replay these days had the weakest results."><input type="checkbox" id="sao" ${noSA?"checked":""}>Hide new setups when the market says Stand Aside</label></div>`;
-return `<h2>Compressed bases</h2>${stc}<p class="mute" style="margin:0 0 8px">${live?"Stocks that broke out of a compressed base and are still running: the stop has not been hit and the 2R target has not been reached yet. Sorted by newest breakout.":"Stocks squeezed into a narrow, quiet base that are about to trigger, or just did."}</p>${vs}${controls()}${skip?empty("Market is in Stand Aside","The Thrust Gauge says to open no new trades today, so the waiting list is hidden. Untick the box above to see it anyway."):intraNote()||cards(rows,live?"No live breakouts on this timeframe right now.":"No compressed bases on this timeframe right now.")}`}
+const sa=D.market&&D.market.stance==="Stand Aside",skip=mstHide()&&!live;
+const stc=`<div class="bar"><span class="chip ${sa?"dn":"ok"}">Market stance: ${esc(D.market?D.market.stance:"-")}</span>${mstSel()}</div>`;
+return `<h2>Compressed bases</h2>${stc}<p class="mute" style="margin:0 0 8px">${live?"Stocks that broke out of a compressed base and are still running: the stop has not been hit and the 2R target has not been reached yet. Sorted by newest breakout.":"Stocks squeezed into a narrow, quiet base that are about to trigger, or just did."}</p>${vs}${controls()}${skip?empty("Market filter is hiding this list","The Thrust Gauge says "+esc(D.market.stance)+", which does not meet the Market filter above, so the waiting list is hidden. Set it to Market: any to see it anyway."):intraNote()||cards(rows,live?"No live breakouts on this timeframe right now.":"No compressed bases on this timeframe right now.")}`}
 function setups(){const S=getS(tf);const lab={triggers:"Triggers",setting_up:"Setting Up",almost:"Almost Ready"};
 return `${controls(`<div class="seg">${Object.keys(lab).map(k=>`<button class="${sub===k?"on":""}" data-sub="${k}">${lab[k]} (${S[k].length})</button>`).join("")}</div>`)}${intraNote()||cards(S[sub])}`}
 function leaders(){const L=D.leadership;
@@ -213,7 +216,7 @@ function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"
 if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,agrade,leaders,lab,planner}[tab]();scrollTo(0,y);
 if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};if($("#vo"))$("#vo").onchange=e=>{volOnly=e.target.checked;render()};if($("#qo"))$("#qo").onchange=e=>{quietOnly=e.target.checked;render()};if($("#rso"))$("#rso").onchange=e=>{rsOnly=e.target.checked;render()};if($("#sgo"))$("#sgo").onchange=e=>{surgeOnly=e.target.checked;render()};
 if($("#ag1")){$("#ag1").onchange=e=>{agRs=e.target.checked;render()};$("#ag2").onchange=e=>{agSg=e.target.checked;render()};$("#ag3").onchange=e=>{agSa=e.target.checked;render()}}
-if($("#sao"))$("#sao").onchange=e=>{noSA=e.target.checked;render()};
+if($("#sao"))$("#sao").onchange=e=>{mst=e.target.value;render()};
 if($("#tdsl")){$("#tdsl").onchange=e=>{tdSl=e.target.value;render()};$("#tdrso").onchange=e=>{tdRsOn=e.target.checked;render()};$("#tdrsv").onchange=e=>{tdRs=+e.target.value||90;render()}}
 if($("#mcsl")){$("#mcsl").onchange=e=>{mcSl=e.target.value;render()};$("#mcst").onchange=e=>{mcSt=e.target.value;render()};$("#mcrso").onchange=e=>{mcRsOn=e.target.checked;render()};$("#mcrsv").onchange=e=>{mcRs=+e.target.value||90;render()}}
 if($("#mcq")){$("#mcq").oninput=e=>mcCheck(e.target.value)}
@@ -257,11 +260,11 @@ const head=(x)=>`<thead><tr><th>Symbol</th><th>Group</th><th class="r" title="St
 const lv='<th class="r">Target 2x</th><th class="r">Target 3x</th><th class="r" title="Today volume against the 20-day average">Volume</th><th class="r" title="Shares outstanding times close, in crore rupees">Mkt cap ₹ cr</th>';
 const mk=MC.nifty_known===false?'<span class="chip">Nifty check unavailable</span>':MC.nifty_above?'<span class="chip ok">Nifty 50 above its 50-day average</span>':'<span class="chip dn">Nifty 50 below its 50-day average: no signals</span>';
 return `<h2>Technical Basis <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">chart-rule screens, separate from the base-breakout scan</span></h2>
-<div class="bar"><div class="seg"><button class="on">Surge Breakout · swing</button></div>${mk}<span class="mute" style="font-size:12px">${esc(MC.generated||"")} · ${MC.universe} stocks scanned</span></div>
+<div class="bar"><div class="seg"><button class="on">Surge Breakout · swing</button></div>${mk}<span class="chip ${D.market.stance==="Stand Aside"?"dn":"ok"}">Market stance: ${esc(D.market.stance)}</span>${mstSel()}<span class="mute" style="font-size:12px">${esc(MC.generated||"")} · ${MC.universe} stocks scanned</span></div>
 <div class="card"><h3>The rules (all eight must pass on the daily bar)</h3><ol style="margin:6px 0 8px 18px;line-height:1.7">${MC.rules.map(r=>`<li>${esc(r.text)}</li>`).join("")}</ol>
 <p class="mute" style="font-size:12.5px;margin:0 0 6px">Market cap is shares outstanding times the close. A stock whose share count could not be found yet skips that one rule until it is looked up (${MC.caps_known||0} share counts known so far).</p>
 <p style="font-size:13px;margin:0"><b>Trade plan:</b> entry at the trigger close (or next open), stop at the <b>low of the trigger day</b>, targets at <b>2x and 3x the stop distance</b> above entry. Every cash stock we have price data for is scanned, with no traded-value filter. Thinly traded stocks (under ₹2 cr a day) are tagged <span class="chip">Thin</span>. Check Results Lab, Surge Breakout, for how the rules did on 10 years of history.</p></div>
-<div class="card"><h3>Triggered ${MC.final===false?"so far today":"on the latest day"} · ${Tf.length}${Tf.length!==T.length?" of "+T.length:""}</h3>${T.length?tflt:""}${Tf.length?`<div class="scroll"><table>${head(lv)}<tbody>${mcRows(Tf,0,"today")}</tbody></table></div>`:T.length?'<p class="mute" style="margin:0">None match these filters.</p>':'<p class="mute" style="margin:0">No stock passes all eight rules on the latest bar.</p>'}</div>
+<div class="card"><h3>Triggered ${MC.final===false?"so far today":"on the latest day"} · ${mstHide()?0:Tf.length}${Tf.length!==T.length?" of "+T.length:""}</h3>${T.length&&!mstHide()?tflt:""}${mstHide()?`<p class="mute" style="margin:0">Hidden by the Market filter (stance is ${esc(D.market.stance)}). ${T.length} signal${T.length===1?"":"s"} would show with Market: any.</p>`:Tf.length?`<div class="scroll"><table>${head(lv)}<tbody>${mcRows(Tf,0,"today")}</tbody></table></div>`:T.length?'<p class="mute" style="margin:0">None match these filters.</p>':'<p class="mute" style="margin:0">No stock passes all eight rules on the latest bar.</p>'}</div>
 ${mcCap()}
 <div class="card"><h3>Earlier in the last 10 sessions · ${Rf.length}</h3><p class="mute" style="margin:0 0 8px;font-size:12.5px">Tracked from the trigger close. A trade counts as closed once the 2x target is reached or the stop is hit. If a bar touches both, the stop counts first.</p>${flt}${sumLine?`<p class="mute" style="margin:0 0 8px;font-size:12.5px">${sumLine}</p>`:""}${Rf.length?`<div class="scroll"><table>${head(lv+'<th>Trigger</th><th>Status</th><th class="r">Result</th>')}<tbody>${mcRows(Rf,T.length,"recent")}</tbody></table></div>`:'<p class="mute" style="margin:0">None match these filters.</p>'}</div>
 <div class="card"><h3>Check a stock</h3><p class="mute" style="margin:0 0 8px;font-size:12.5px">Type a symbol to see whether it was scanned and which of the eight rules it passes on the latest bar.</p><input id="mcq" placeholder="Symbol, for example CANTABIL" style="max-width:320px"><div id="mcr" style="margin-top:10px;font-size:13px"></div></div>
@@ -315,11 +318,20 @@ let busy=false;
 async function load(manual){if(busy)return;busy=true;const b=$("#rf");if(manual)b.textContent="Refreshing…";
 const d=await J("data/data.json"),i=await J("data/intraday.json");if(!BTD||manual)BTD=await J("data/backtest.json");MC=await J("data/momentum.json");if(!MB||manual)MB=await J("data/momentum_bt.json");if(tab==="lab"||manual||!LEDG.length){const a=await J("data/ledger.json"),b=await J("data/ledger_intraday.json");LEDG=[...(a||[]),...(b||[])]}busy=false;
 if(!d){if(!D)$("#app").innerHTML=empty("Data not available yet","Run the Scan and publish workflow once, then refresh.");b.textContent="Refresh now";return}
-const changed=!D||d.status.generated!==D.status.generated||(i&&(!I||i.generated!==I.generated));
-D=d;I=i;b.textContent="Refresh now";
-if((changed||tab==="lab")&&$("#md").hidden&&!document.activeElement.matches("input,select"))render();else clock()}
+const changed=!D||d.status.generated!==D.status.generated||(i&&(!I||i.generated!==I.generated))||(MC&&MC.generated!==seenMc);
+seenMc=MC&&MC.generated;D=d;I=i;lastCheck=Date.now();
+const ae=document.activeElement,typing=!!(ae&&ae.matches&&ae.matches('input:not([type="checkbox"]):not([type="radio"])'));
+if(manual&&typing)ae.blur();
+if((changed||manual||tab==="lab")&&$("#md").hidden&&(manual||!typing))render();else clock();
+b.textContent=manual?(changed?"Updated ✓":"No newer scan yet"):"Refresh now";if(manual)setTimeout(()=>{b.textContent="Refresh now"},3500)}
 $("#rf").onclick=()=>load(true);
-setInterval(()=>{if(!document.hidden)load()},120000);
+setInterval(()=>{if(!document.hidden)load()},60000);
+/* hard refresh once every weekday at 9:15 IST (market open), so a tab left open overnight gets fresh code and data */
+function hardRefresh(first){try{const n=new Date(Date.now()+19800000),day=n.getUTCDay(),m=n.getUTCHours()*60+n.getUTCMinutes(),key="hr-"+n.toISOString().slice(0,10);
+if(day<1||day>5||m<555)return;let done=null;try{done=sessionStorage.getItem("hr")}catch(e){}
+if(done===key)return;try{sessionStorage.setItem("hr",key)}catch(e){}
+if(!first&&m<600)location.replace(location.pathname+"?r="+Date.now())}catch(e){}}
+hardRefresh(true);setInterval(()=>hardRefresh(false),30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 render();load();
 </script></body></html>
