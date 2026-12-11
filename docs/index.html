@@ -70,10 +70,10 @@ const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>(
 const f=(v,d=1)=>v==null||v===""||isNaN(v)?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
 const sg=v=>v==null||isNaN(v)?"-":(v>0?"+":"")+Number(v).toFixed(1)+"%";
 const TFL={"1d":"Daily","1w":"Weekly","2h":"2 hour","15m":"15 min"},TVI={"1d":"D","1w":"W","2h":"120","15m":"15"};
-let lastCheck=0,seenMc=null,MC=null,MB=null,mst="any",agTab="active",agRs=true,agSg=true,agSa=true,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
+let lastCheck=0,seenMc=null,MC=null,MB=null,mst="any",agTab="active",ttSrc="all",ttGr="all",ttRs=0,ttSl="any",ttVx=0,ttSg=false,ttDay=true,ttKey="pressure",ttDir=-1,TT=[],agRs=true,agSg=true,agSa=true,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
 try{pins=new Set(JSON.parse(localStorage.getItem("mc-pins")||"[]"))}catch(e){}
 const save=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
-const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["technical","Technical Basis"],["agrade","A-Grade Setups"],["leaders","Leaders"],["lab","Results Lab"],["planner","Quantity Planner"]];
+const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["technical","Technical Basis"],["agrade","A-Grade Setups"],["today","Today's Triggers"],["leaders","Leaders"],["lab","Results Lab"],["planner","Quantity Planner"]];
 function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("mc-theme",t)}catch(e){}}
 let t0=null;try{t0=localStorage.getItem("mc-theme")}catch(e){}
 theme(t0||"light");
@@ -213,9 +213,10 @@ function planner(){return `<div class="card" style="max-width:900px"><h3>Quantit
 function plan(){const c=+$("#p1").value,r=+$("#p2").value,e=+$("#p3").value,s=+$("#p4").value;P={cap:c,risk:r,entry:$("#p3").value,stop:$("#p4").value};const ps=e-s;
 $("#po2").innerHTML=ps>0&&c>0&&r>0?(()=>{const n=Math.floor(c*r/100/ps);return `Quantity ${n}<div class="mute" style="font-size:14px;font-weight:400">Amount ₹${Math.round(n*e).toLocaleString("en-IN")} · Risk ₹${Math.round(n*ps).toLocaleString("en-IN")} · 2R ₹${f(e+2*ps,2)} · 3R ₹${f(e+3*ps,2)}</div>`})():'<span class="mute" style="font-size:14px;font-weight:400">Enter an entry above the stop.</span>'}
 function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
-if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,agrade,leaders,lab,planner}[tab]();scrollTo(0,y);
+if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,agrade,today,leaders,lab,planner}[tab]();scrollTo(0,y);
 if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};if($("#vo"))$("#vo").onchange=e=>{volOnly=e.target.checked;render()};if($("#qo"))$("#qo").onchange=e=>{quietOnly=e.target.checked;render()};if($("#rso"))$("#rso").onchange=e=>{rsOnly=e.target.checked;render()};if($("#sgo"))$("#sgo").onchange=e=>{surgeOnly=e.target.checked;render()};
 if($("#ag1")){$("#ag1").onchange=e=>{agRs=e.target.checked;render()};$("#ag2").onchange=e=>{agSg=e.target.checked;render()};$("#ag3").onchange=e=>{agSa=e.target.checked;render()}}
+if($("#tt1")){const bind=(i,fn)=>{$("#"+i).onchange=e=>{fn(e.target);render()}};bind("tt1",x=>ttSrc=x.value);bind("tt2",x=>ttGr=x.value);bind("tt3",x=>ttRs=+x.value||0);bind("tt4",x=>ttSl=x.value);bind("tt5",x=>ttVx=+x.value||0);bind("tt6",x=>ttSg=x.checked);bind("tt7",x=>ttDay=x.checked)}
 if($("#sao"))$("#sao").onchange=e=>{mst=e.target.value;render()};
 if($("#tdsl")){$("#tdsl").onchange=e=>{tdSl=e.target.value;render()};$("#tdrso").onchange=e=>{tdRsOn=e.target.checked;render()};$("#tdrsv").onchange=e=>{tdRs=+e.target.value||90;render()}}
 if($("#mcsl")){$("#mcsl").onchange=e=>{mcSl=e.target.value;render()};$("#mcst").onchange=e=>{mcSt=e.target.value;render()};$("#mcrso").onchange=e=>{mcRsOn=e.target.checked;render()};$("#mcrsv").onchange=e=>{mcRs=+e.target.value||90;render()}}
@@ -237,6 +238,40 @@ return `<h2>A-Grade Setups <span class="mute" style="font-weight:400;font-size:1
 ${ctl}
 ${hold?empty("Market is in Stand Aside","The Thrust Gauge says to open no new trades today, so this list is hidden. Untick the Stand Aside box above to see it anyway."):`<div class="card"><h3>${agTab==="upcoming"?"Upcoming: base is forming, not triggered yet":"Active: base breakouts triggered"} · ${base.length}</h3>${base.length?`<div class="grid">${base.map(sc).join("")}</div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>
 ${agTab==="upcoming"?"":`<div class="card"><h3>Surge Breakout: triggered on the latest day · ${sur.length}</h3>${sur.length?`<div class="scroll"><table>${hd}<tbody>${mcRows(sur,0,"today")}</tbody></table></div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>`}`}`}
+/* Today's Triggers: everything that triggered, from every scanner, in one sortable list */
+const TFN={"1d":"Daily","1w":"Weekly","2h":"2 hour","15m":"15 min"};
+function today(){const sa=D.market.stance==="Stand Aside",gst=(D.strength&&D.strength.gstatus)||{};
+const all=[];
+for(const t of ["1d","1w","2h","15m"])for(const r of getS(t).triggers||[]){const g=r.gstatus||gst[r.group];all.push({sym:r.symbol,src:"Base · "+TFN[t],srcKey:t,grp:r.group||"-",gst:g,rs:r.rs,entry:r.close,stop:r.stop,risk:r.risk,t2:r.t2,t3:r.t3,vx:r.vol_x,pressure:r.pressure??0,pct:r.pct,bar:r.bar,tf:t,o:{sym:r.symbol,tf:t,e:r.close,st:r.stop,tr:r.trigger,t2:r.t2,t3:r.t3,rk:r.risk,cl:r.close,gr:r.group,rs:r.rs,x:findStock(r.symbol)[0]}})}
+for(const r of (MC&&MC.today)||[]){const g=r.gstatus||gst[r.group];all.push({sym:r.symbol,src:"Surge Breakout",srcKey:"surge",grp:r.group||"-",gst:g,rs:r.rs,entry:r.close,stop:r.stop,risk:r.risk,t2:r.t2,t3:r.t3,vx:r.vol_x,pressure:null,pct:r.day,bar:r.bar,tf:"1d",o:{sym:r.symbol,tf:"1d",e:r.close,st:r.stop,tr:r.close,t2:r.t2,t3:r.t3,rk:r.risk,cl:r.close,gr:r.group,rs:r.rs,x:findStock(r.symbol)[0]}})}
+const latest=all.filter(r=>r.srcKey!=="1w").map(r=>String(r.bar).slice(0,10)).sort().pop();
+const groups=[...new Set(all.map(r=>r.grp))].sort();
+let L=all.filter(r=>hit({symbol:r.sym,group:r.grp}));
+if(ttDay)L=L.filter(r=>r.srcKey==="1w"||String(r.bar).slice(0,10)===latest);
+if(ttSrc!=="all")L=L.filter(r=>r.srcKey===ttSrc);
+if(ttGr!=="all")L=L.filter(r=>r.grp===ttGr);
+if(ttRs)L=L.filter(r=>r.rs!=null&&r.rs>=ttRs);
+if(ttSl!=="any")L=L.filter(r=>r.risk!=null&&r.risk<+ttSl);
+if(ttVx)L=L.filter(r=>r.vx!=null&&r.vx>=ttVx);
+if(ttSg)L=L.filter(r=>r.gst==="Surging");
+const kv=r=>({sym:r.sym,src:r.src,grp:r.grp,rs:r.rs,entry:r.entry,risk:r.risk,vx:r.vx,pct:r.pct,pressure:r.pressure,bar:String(r.bar)})[ttKey];
+L.sort((a,b)=>{const x=kv(a),y=kv(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==="string"?x.localeCompare(y):x-y)*ttDir});
+TT=L;
+const arr=k=>ttKey===k?(ttDir>0?" ▲":" ▼"):"";
+const th=(k,l,r)=>`<th class="${r?"r ":""}" data-ttk="${k}" style="cursor:pointer">${l}${arr(k)}</th>`;
+const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option value="${o[0]}" ${String(v)===String(o[0])?"selected":""}>${o[1]}</option>`).join("")}</select>`;
+const bar=`<div class="bar"><label>Source ${sel("tt1",[["all","All scanners"],["1d","Base · Daily"],["1w","Base · Weekly"],["2h","Base · 2 hour"],["15m","Base · 15 min"],["surge","Surge Breakout"]],ttSrc)}</label>
+<label>Group ${sel("tt2",[["all","Any"],...groups.map(g=>[g,esc(g)])],ttGr)}</label>
+<label>RS at least <input id="tt3" type="number" min="0" max="99" value="${ttRs||""}" placeholder="any" style="width:64px"></label>
+<label>Stop size ${sel("tt4",[["any","Any"],["5","Under 5%"],["10","Under 10%"],["15","Under 15%"]],ttSl)}</label>
+<label>Volume at least <input id="tt5" type="number" min="0" step="0.5" value="${ttVx||""}" placeholder="any" style="width:64px">×</label>
+<label><input type="checkbox" id="tt6" ${ttSg?"checked":""}>Group is Surging</label>
+<label><input type="checkbox" id="tt7" ${ttDay?"checked":""}>Latest session only</label></div>`;
+const rows=L.map((r,i)=>`<tr data-tt="${i}" style="cursor:pointer"><td><b>${esc(r.sym)}</b></td><td>${esc(r.src)}</td><td>${esc(r.grp)}${r.gst?` <span class="chip ${r.gst==="Surging"?"ok":""}">${esc(r.gst)}</span>`:""}</td><td class="r">${r.rs??"-"}</td><td class="r">${f(r.entry,2)}</td><td class="r">${f(r.stop,2)}</td><td class="r">${f(r.risk,1)}%${r.risk>10?' <span class="chip">Wide stop</span>':""}</td><td class="r">${f(r.t2,2)}</td><td class="r">${f(r.t3,2)}</td><td class="r">${r.vx!=null?f(r.vx,1)+"×":"-"}</td><td class="r">${r.pressure!=null?r.pressure+" / 4":"-"}</td><td class="r">${r.pct!=null?(r.pct>0?"+":"")+f(r.pct,1)+"%":"-"}</td><td>${fb(r.bar,r.tf)}</td></tr>`).join("");
+return `<h2>Today's Triggers <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">everything that triggered, from every scanner, in one list</span></h2>
+<div class="card"><p style="font-size:13px;margin:0 0 6px">Base breakouts (Daily, Weekly, 2 hour, 15 min) and Surge Breakouts together. A stock caught by more than one scanner shows once per scanner. Click a column heading to sort, click a row to open its chart. ${sa?'<b>Market stance is Stand Aside today, so be selective.</b>':""}</p></div>
+${bar}
+<div class="card"><h3>${L.length} of ${all.length} triggers</h3>${L.length?`<div class="scroll"><table><thead><tr>${th("sym","Symbol")}${th("src","Source")}${th("grp","Group")}${th("rs","RS",1)}${th("entry","Entry (close)",1)}<th class="r">Stop</th>${th("risk","Risk",1)}<th class="r">Target 2x</th><th class="r">Target 3x</th>${th("vx","Volume",1)}${th("pressure","Pressure",1)}${th("pct","Move",1)}${th("bar","Triggered")}</tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="mute" style="margin:0">Nothing matches these filters right now.</p>'}</div>`}
 /* Technical Basis: Surge Breakout (swing) */
 function mcState(r){if(r.best>=2)return {k:"target",label:"Target achieved",r:2};if(r.status==="stopped")return {k:"stop",label:"Stopped",r:r.now_r};return {k:"open",label:"Open",r:r.now_r}}
 function mcRows(list,off,kind){return list.map((r,i)=>{const S=kind==="recent"?mcState(r):null,st=S?S.label:"";
@@ -307,6 +342,8 @@ if(t.dataset.t){tab=t.dataset.t;scrollTo(0,0);render();if(tab==="lab")load(true)
 if(t.dataset.mcm){mcMode=t.dataset.mcm;return render()}if(t.dataset.mcx){mcExit=t.dataset.mcx;return render()}
 const cp=t.closest("[data-mcc]");if(cp){const r=(MC.captured||[]).find(z=>z.id===cp.dataset.mcc);if(r)return openChart({sym:r.s,tf:"1d",e:r.e,st:r.st,tr:r.e,t2:r.t2,t3:r.t3,rk:r.rk,cl:r.e,gr:r.g,rs:r.rs,x:findStock(r.s)[0]})}
 const mr=t.closest("[data-mc]");if(mr){const r=(MC.today||[]).concat(MC.recent||[],MC.one_off||[])[+mr.dataset.mc];if(r)return openChart({sym:r.symbol,tf:"1d",e:r.close,st:r.stop,tr:r.close,t2:r.t2,t3:r.t3,rk:r.risk,cl:r.close,gr:r.group,rs:r.rs,x:findStock(r.symbol)[0]})}
+const th=t.closest("[data-ttk]");if(th){const k=th.dataset.ttk;if(ttKey===k)ttDir=-ttDir;else{ttKey=k;ttDir=(k==="sym"||k==="src"||k==="grp"||k==="risk")?1:-1}return render()}
+const tr0=t.closest("[data-tt]");if(tr0){const r=TT[+tr0.dataset.tt];if(r)return openChart(r.o)}
 if(t.dataset.ag){agTab=t.dataset.ag;return render()}if(t.dataset.lv){labView=t.dataset.lv;return render()}if(t.dataset.ltf){ledTf=t.dataset.ltf;return render()}if(t.dataset.lab){labTf=t.dataset.lab;return render()}if(t.dataset.view){view=t.dataset.view;return render()}if(t.dataset.tf){tf=t.dataset.tf;return render()}if(t.dataset.tv){tv=t.dataset.tv;return render()}if(t.dataset.sub){sub=t.dataset.sub;return render()}
 if(t.dataset.p){e.stopPropagation();pins.has(t.dataset.p)?pins.delete(t.dataset.p):pins.add(t.dataset.p);save();return render()}
 if(t.dataset.copy){navigator.clipboard&&navigator.clipboard.writeText(t.dataset.copy);t.textContent="Copied ✓";return}
