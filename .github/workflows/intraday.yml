@@ -1,9 +1,5 @@
 name: Intraday scan
 on:
-  schedule:
-    - cron: "45 3 * * 1-5"
-    - cron: "*/15 4-9 * * 1-5"
-    - cron: "0,15,30 10 * * 1-5"
   workflow_dispatch:
 concurrency:
   group: intraday
@@ -20,12 +16,10 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - name: Intraday scan (15 min and 5 min)
+      - name: Intraday scan (15 min and 2 hour)
         run: python backend/run.py intraday
-      - name: Hourly refresh of daily and weekly
-        run: |
-          M=$(date -u +%M)
-          if [ "$M" -lt 20 ] && [ "$(date -u +%u)" -le 5 ]; then python backend/run.py; fi
+      - name: Full refresh of daily and weekly
+        run: python backend/run.py
       - name: Commit data
         run: |
           git config user.name "github-actions"
