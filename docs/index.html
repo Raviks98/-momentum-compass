@@ -63,14 +63,14 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:14px}
 </style></head><body>
 <header><div><div class="logo">Momentum <span>Compass</span></div><div class="sub" id="stat">Loading…</div></div><span style="flex:1"></span><input id="q" placeholder="Search symbol or group"><button class="ib a" id="rf">Refresh now</button><button class="ib" id="th">Theme</button></header>
 <nav id="nav"></nav><main id="app"></main>
-<footer>Educational only. Not investment advice. Not a SEBI-registered adviser. Data: Yahoo Finance and NSE. The page refreshes itself every 2 minutes.</footer>
+<footer>Educational only. Not investment advice. Not a SEBI-registered adviser. Data: Yahoo Finance and NSE. The page checks for new data every minute; scans run every 15 minutes in market hours.</footer>
 <div class="md" id="md" hidden><div class="mb"><div class="mh"><b id="mt"></b><span id="ml" class="mute"></span><div class="seg" id="mi"></div><button class="mx" id="mx">Close ✕</button></div><div class="mbody"><div id="tvc"></div><aside class="side" id="ms"></aside></div></div></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const f=(v,d=1)=>v==null||v===""||isNaN(v)?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
 const sg=v=>v==null||isNaN(v)?"-":(v>0?"+":"")+Number(v).toFixed(1)+"%";
 const TFL={"1d":"Daily","1w":"Weekly","2h":"2 hour","15m":"15 min"},TVI={"1d":"D","1w":"W","2h":"120","15m":"15"};
-let lastCheck=0,seenMc=null,MC=null,MB=null,mst="any",agRs=true,agSg=true,agSa=true,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
+let lastCheck=0,seenMc=null,MC=null,MB=null,mst="any",agTab="active",agRs=true,agSg=true,agSa=true,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
 try{pins=new Set(JSON.parse(localStorage.getItem("mc-pins")||"[]"))}catch(e){}
 const save=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
 const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["technical","Technical Basis"],["agrade","A-Grade Setups"],["leaders","Leaders"],["lab","Results Lab"],["planner","Quantity Planner"]];
@@ -225,16 +225,18 @@ if(tab==="planner"){["p1","p2","p3","p4"].forEach(i=>$("#"+i).oninput=plan);plan
 /* A-Grade Setups: the leadership filters that tested best, applied to every strategy */
 function agrade(){const m=D.market,sa=m.stance==="Stand Aside",gst=(D.strength&&D.strength.gstatus)||{};
 const gs=r=>r.gstatus||gst[r.group];const ok=r=>(!agRs||(r.rs!=null&&r.rs>=94))&&(!agSg||gs(r)==="Surging");
-const base=["1d","1w","2h","15m"].flatMap(t=>[...getS(t).triggers,...getS(t).setting_up].map(r=>Object.assign({},r,{tf:r.tf||t}))).filter(r=>ok(r)&&hit(r)).sort(sorters.pressure);
+const pick=ks=>["1d","1w","2h","15m"].flatMap(t=>ks.flatMap(k=>getS(t)[k]||[]).map(r=>Object.assign({},r,{tf:r.tf||t}))).filter(r=>ok(r)&&hit(r)).sort(sorters.pressure);
+const act=pick(["triggers"]),up=pick(["setting_up","almost"]),base=agTab==="upcoming"?up:act;
 const T=(MC&&MC.today)||[];const sur=T.map((r,i)=>Object.assign({},r,{_i:i})).filter(r=>ok(r)&&hit(r));
 const hold=agSa&&sa;
-const ctl=`<div class="bar"><span class="chip ${sa?"dn":"ok"}">Market stance: ${esc(m.stance)}</span><label><input type="checkbox" id="ag1" ${agRs?"checked":""}>RS 94 or above</label><label><input type="checkbox" id="ag2" ${agSg?"checked":""}>Group is Surging</label><label><input type="checkbox" id="ag3" ${agSa?"checked":""}>Skip when the market says Stand Aside</label></div>`;
+const tabs=`<div class="bar"><div class="seg"><button class="${agTab==="active"?"on":""}" data-ag="active">Active trades · ${act.length+sur.length}</button><button class="${agTab==="upcoming"?"on":""}" data-ag="upcoming">Upcoming trades · ${up.length}</button></div></div>`;
+const ctl=tabs+`<div class="bar"><span class="chip ${sa?"dn":"ok"}">Market stance: ${esc(m.stance)}</span><label><input type="checkbox" id="ag1" ${agRs?"checked":""}>RS 94 or above</label><label><input type="checkbox" id="ag2" ${agSg?"checked":""}>Group is Surging</label><label><input type="checkbox" id="ag3" ${agSa?"checked":""}>Skip when the market says Stand Aside</label></div>`;
 const hd='<thead><tr><th>Symbol</th><th>Group</th><th class="r">RS</th><th class="r">Entry (close)</th><th class="r">Stop (day low)</th><th class="r">Risk</th><th class="r">Target 2x</th><th class="r">Target 3x</th><th class="r">Volume</th><th class="r">Mkt cap ₹ cr</th></tr></thead>';
 return `<h2>A-Grade Setups <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">the leadership filters that tested best, on every strategy</span></h2>
 <div class="card"><p style="font-size:13px;margin:0 0 6px">One list that keeps only setups where the stock has a strength rating (RS) of 94 or above, its group is Surging, and the market is not in Stand Aside. These were the filters that helped most in the 10-year replay of the base-breakout scan. Untick any box to loosen the list. Whether they also help the Surge Breakout rules shows in Results Lab, Surge Breakout, under "A-grade". The edge is thin, so size positions with care.</p></div>
 ${ctl}
-${hold?empty("Market is in Stand Aside","The Thrust Gauge says to open no new trades today, so this list is hidden. Untick the Stand Aside box above to see it anyway."):`<div class="card"><h3>Base breakouts: triggers and setting up · ${base.length}</h3>${base.length?`<div class="grid">${base.map(sc).join("")}</div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>
-<div class="card"><h3>Surge Breakout: triggered on the latest day · ${sur.length}</h3>${sur.length?`<div class="scroll"><table>${hd}<tbody>${mcRows(sur,0,"today")}</tbody></table></div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>`}`}
+${hold?empty("Market is in Stand Aside","The Thrust Gauge says to open no new trades today, so this list is hidden. Untick the Stand Aside box above to see it anyway."):`<div class="card"><h3>${agTab==="upcoming"?"Upcoming: base is forming, not triggered yet":"Active: base breakouts triggered"} · ${base.length}</h3>${base.length?`<div class="grid">${base.map(sc).join("")}</div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>
+${agTab==="upcoming"?"":`<div class="card"><h3>Surge Breakout: triggered on the latest day · ${sur.length}</h3>${sur.length?`<div class="scroll"><table>${hd}<tbody>${mcRows(sur,0,"today")}</tbody></table></div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>`}`}`}
 /* Technical Basis: Surge Breakout (swing) */
 function mcState(r){if(r.best>=2)return {k:"target",label:"Target achieved",r:2};if(r.status==="stopped")return {k:"stop",label:"Stopped",r:r.now_r};return {k:"open",label:"Open",r:r.now_r}}
 function mcRows(list,off,kind){return list.map((r,i)=>{const S=kind==="recent"?mcState(r):null,st=S?S.label:"";
@@ -305,7 +307,7 @@ if(t.dataset.t){tab=t.dataset.t;scrollTo(0,0);render();if(tab==="lab")load(true)
 if(t.dataset.mcm){mcMode=t.dataset.mcm;return render()}if(t.dataset.mcx){mcExit=t.dataset.mcx;return render()}
 const cp=t.closest("[data-mcc]");if(cp){const r=(MC.captured||[]).find(z=>z.id===cp.dataset.mcc);if(r)return openChart({sym:r.s,tf:"1d",e:r.e,st:r.st,tr:r.e,t2:r.t2,t3:r.t3,rk:r.rk,cl:r.e,gr:r.g,rs:r.rs,x:findStock(r.s)[0]})}
 const mr=t.closest("[data-mc]");if(mr){const r=(MC.today||[]).concat(MC.recent||[],MC.one_off||[])[+mr.dataset.mc];if(r)return openChart({sym:r.symbol,tf:"1d",e:r.close,st:r.stop,tr:r.close,t2:r.t2,t3:r.t3,rk:r.risk,cl:r.close,gr:r.group,rs:r.rs,x:findStock(r.symbol)[0]})}
-if(t.dataset.lv){labView=t.dataset.lv;return render()}if(t.dataset.ltf){ledTf=t.dataset.ltf;return render()}if(t.dataset.lab){labTf=t.dataset.lab;return render()}if(t.dataset.view){view=t.dataset.view;return render()}if(t.dataset.tf){tf=t.dataset.tf;return render()}if(t.dataset.tv){tv=t.dataset.tv;return render()}if(t.dataset.sub){sub=t.dataset.sub;return render()}
+if(t.dataset.ag){agTab=t.dataset.ag;return render()}if(t.dataset.lv){labView=t.dataset.lv;return render()}if(t.dataset.ltf){ledTf=t.dataset.ltf;return render()}if(t.dataset.lab){labTf=t.dataset.lab;return render()}if(t.dataset.view){view=t.dataset.view;return render()}if(t.dataset.tf){tf=t.dataset.tf;return render()}if(t.dataset.tv){tv=t.dataset.tv;return render()}if(t.dataset.sub){sub=t.dataset.sub;return render()}
 if(t.dataset.p){e.stopPropagation();pins.has(t.dataset.p)?pins.delete(t.dataset.p):pins.add(t.dataset.p);save();return render()}
 if(t.dataset.copy){navigator.clipboard&&navigator.clipboard.writeText(t.dataset.copy);t.textContent="Copied ✓";return}
 const s=t.closest(".st");if(s){const [x,g]=findStock(s.dataset.stock);return openSym(s.dataset.stock,s.dataset.g||g,x)}
