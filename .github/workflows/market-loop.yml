@@ -1,0 +1,57 @@
+name: Market loop
+on:
+  schedule:
+    - cron: "10 3 * * 1-5"
+    - cron: "30 6 * * 1-5"
+  workflow_dispatch:
+concurrency:
+  group: market-loop
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Scan every 15 minutes while the market is open
+        env:
+          INTERVAL: "15"
+        run: |
+          set +e
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          at() { date -u -d "today $1" +%s; }
+          OPEN=$(at 03:46)   # 09:16 IST, just after the market opens
+          MID=$(at 06:50)    # 12:20 IST, the second job takes over
+          CLOSE=$(at 10:05)  # 15:35 IST, just after the close
+          NOW=$(date -u +%s)
+          if [ "$NOW" -lt "$MID" ]; then END=$MID; else END=$CLOSE; fi
+          if [ "$NOW" -lt "$OPEN" ]; then sleep $((OPEN-NOW)); fi
+          publish() {
+            git add docs/data
+            if ! git diff --cached --quiet; then
+              git commit -m "Live data"
+              for i in 1 2 3; do git pull --rebase && git push && break || sleep 5; done
+            fi
+          }
+          LASTFULL=""
+          while [ "$(date -u +%s)" -lt "$END" ]; do
+            START=$(date -u +%s)
+            python backend/run.py intraday || echo "intraday scan failed"
+            publish
+            HR=$(date -u +%H)
+            if [ "$HR" != "$LASTFULL" ]; then
+              python backend/run.py && LASTFULL="$HR" || echo "full scan failed"
+              publish
+            fi
+            STEP=$((INTERVAL*60))
+            NEXT=$(( (START / STEP + 1) * STEP ))
+            NOW=$(date -u +%s)
+            if [ "$NEXT" -gt "$NOW" ]; then sleep $((NEXT-NOW)); fi
+          done
