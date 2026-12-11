@@ -371,6 +371,49 @@ def dump(name, data):
         data, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
 
 
+def pack_daily(frames, syms, bars=220):
+    """Compact daily candles for the in-page chart: days since 1970, then open/high/low/close/volume columns."""
+    out = {}
+    for s in syms:
+        d = frames.get(s)
+        if d is None or len(d) < 20:
+            continue
+        x = d.tail(bars)
+        days = ((x.index.normalize().tz_localize(None) - pd.Timestamp("1970-01-01")).days).tolist()
+        out[s] = dict(d=days, o=x.open.round(2).tolist(), h=x.high.round(2).tolist(), l=x.low.round(2).tolist(),
+                      c=x.close.round(2).tolist(), v=[int(v) for v in x.volume.fillna(0).tolist()])
+    return out
+
+
+def pack_intraday(frames, syms, bars):
+    """Same idea for 15-minute and 2-hour candles: real unix times (seconds)."""
+    out = {}
+    for s in syms:
+        d = frames.get(s)
+        if d is None or len(d) < 10:
+            continue
+        x = d.tail(bars)
+        idx = x.index
+        idx = idx.tz_localize("Asia/Kolkata") if idx.tz is None else idx
+        ts = [int(t.timestamp()) for t in idx]
+        out[s] = dict(t=ts, o=x.open.round(2).tolist(), h=x.high.round(2).tolist(), l=x.low.round(2).tolist(),
+                      c=x.close.round(2).tolist(), v=[int(v) for v in x.volume.fillna(0).tolist()])
+    return out
+
+
+def chart_symbols(setups, fronts, board, mc):
+    want = set()
+    for tf in setups:
+        for k in ("triggers", "setting_up", "almost", "breakouts"):
+            want |= {r["symbol"] for r in setups[tf].get(k, [])}
+    want |= {r["symbol"] for r in fronts}
+    for g in board[:15]:
+        want |= {x["symbol"] for x in g.get("standouts", [])}
+    for k in ("today", "recent"):
+        want |= {r["symbol"] for r in (mc or {}).get(k, [])}
+    return want
+
+
 def enrich(S, strength, gstat):
     """Add strength (RS), front-runner flag and group status to every setup record."""
     rs, fr = strength.get("rs", {}), set(strength.get("front", []))
@@ -403,6 +446,10 @@ def intraday():
         prev = json.loads((OUT / "intraday.json").read_text()).get("setups", {})
     except Exception:
         pass
+    try:
+        charts = json.loads((OUT / "charts_intraday.json").read_text())
+    except Exception:
+        charts = {}
     for tf in ("2h", "15m"):
         c = CFG["tf"][tf]
         if tf == "2h" and now.minute >= 20 and prev.get("2h"):
@@ -424,6 +471,11 @@ def intraday():
         out[tf]["breakouts"] = sorted(live, key=lambda r: (r["age"], -r["now_r"]))
         enrich(out[tf], strength, gstat)
         try:
+            want = {r["symbol"] for k in ("triggers", "setting_up") for r in out[tf][k]}
+            charts[tf] = pack_intraday(frames, sorted(want), 100 if tf == "15m" else 80)
+        except Exception as ex:
+            print("intraday charts skipped:", ex)
+        try:
             ledger.add(led, tf, out[tf]["triggers"], stance, now)
             ledger.settle(led, tf, lambda sym: prep(frames[sym]) if sym in frames else None,
                           CFG["ledger"]["horizon"][tf], CFG["ledger"]["cost_pct"][tf], now)
@@ -433,6 +485,11 @@ def intraday():
               "setting up:", len(out[tf]["setting_up"]))
     ledger.save(OUT / "ledger_intraday.json", ledger.prune(led, now))
     now = dt.datetime.now(IST)
+    try:
+        charts["generated"] = now.strftime("%d %b %Y, %H:%M IST")
+        dump("charts_intraday.json", charts)
+    except Exception as ex:
+        print("intraday charts not saved:", ex)
     dump("intraday.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), symbols=len(syms), setups=out))
 
 
@@ -514,6 +571,24 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "data.json").write_text(json.dumps(
         data, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+    try:
+        want = chart_symbols(setups, fronts, board, locals().get("mc"))
+        cpath = OUT / "charts_1d.json"
+        old = json.loads(cpath.read_text()) if cpath.exists() else {}
+        after_close = now.hour >= 16
+        if after_close or not old:
+            new = pack_daily(frames, sorted(want))
+            new["generated"] = now.strftime("%d %b %Y, %H:%M IST")
+            dump("charts_1d.json", new)
+            print("daily charts:", len(new) - 1)
+        else:
+            missing = sorted(s for s in want if s not in old)
+            if missing:
+                old.update(pack_daily(frames, missing))
+                dump("charts_1d.json", old)
+                print("daily charts added:", len(missing))
+    except Exception as ex:
+        print("daily charts skipped:", ex)
     print("symbols:", len(frames), "groups:", len(board), "front-runners:", len(fronts))
 
 

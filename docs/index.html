@@ -55,7 +55,7 @@ td.r,th.r{text-align:right}tr[data-chart]{cursor:pointer}tr[data-chart]:hover{ba
 .mh{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}.mh b{font-size:19px}
 .mx{margin-left:auto;border:0;background:var(--card2);color:var(--ink);border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}
 .mbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0;overflow:auto}
-#tvc{min-height:280px}.side{border-left:1px solid var(--line);padding:14px;overflow:auto}
+#tvc{min-height:460px}.side{border-left:1px solid var(--line);padding:14px;overflow:auto}
 .side .lv{grid-template-columns:1fr 1fr}.btn{display:block;width:100%;text-align:center;border:0;border-radius:10px;padding:9px;font:inherit;font-weight:800;cursor:pointer;margin-top:8px;text-decoration:none}
 .btn.p{background:var(--acc);color:#fff}[data-theme=dark] .btn.p{color:#1c2557}.btn.s{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:14px}
@@ -333,14 +333,51 @@ return `<h2>Surge Breakout, past replay <span class="mute" style="font-weight:40
 <div class="card"><h3>${esc(MB.exits.find(e=>e.key===mcExit).label)}, split by period and filter</h3><p class="mute" style="margin:0 0 8px;font-size:12.5px">Stop is the low of the trigger day. Earlier and Later 40% show whether the edge is holding up.</p><div class="scroll"><table><thead><tr><th>Group</th>${th}</tr></thead><tbody>${rows}</tbody></table></div></div>
 <div class="card"><h3>How to read this</h3><ul style="margin:6px 0 0 18px;line-height:1.7;font-size:13px">${MB.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`}
 /* popup */
-function drawChart(){if(!cur)return;const u=k=>"https://www.tradingview.com/chart/?symbol=NSE%3A"+encodeURIComponent(cur.sym)+"&interval="+TVI[k];
-$("#tvc").innerHTML=`<div style="display:grid;place-items:center;height:100%;padding:24px"><div style="text-align:center;max-width:460px"><h3 style="font-size:20px">${esc(cur.sym)} chart</h3><p class="mute">TradingView does not allow NSE stocks inside other websites, so the chart opens on TradingView itself in a new tab, with live data and all drawing tools.</p><a class="btn p" target="_blank" rel="noopener" href="${u(cur.tf)}" style="font-size:16px;padding:13px">Open ${TFL[cur.tf]} chart ↗</a><div class="seg" style="margin-top:12px">${["15m","2h","1d","1w"].map(k=>`<a target="_blank" rel="noopener" href="${u(k)}" style="text-decoration:none;color:var(--ink);padding:6px 13px;font-weight:700">${TFL[k]}</a>`).join("")}</div></div></div>`}
+let chSeq=0,CHART=null,CHC={};
+const LWC="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
+function loadLib(){if(typeof LightweightCharts!=="undefined")return Promise.resolve();
+return new Promise((ok,no)=>{const s=document.createElement("script");s.src=LWC;s.onload=ok;s.onerror=()=>no(new Error("lib"));document.head.appendChild(s)})}
+async function chartFile(name){const c=CHC[name];if(c&&Date.now()-c.t<300000)return c.d;const d=await J("data/"+name);CHC[name]={t:Date.now(),d};return d}
+const iso=days=>new Date(days*86400000).toISOString().slice(0,10);
+function rowsDaily(p){return p.d.map((d,i)=>({time:iso(d),open:p.o[i],high:p.h[i],low:p.l[i],close:p.c[i],volume:p.v[i]}))}
+function rowsIntra(p){return p.t.map((t,i)=>({time:t+19800,open:p.o[i],high:p.h[i],low:p.l[i],close:p.c[i],volume:p.v[i]}))}
+function toWeekly(rows){const m=new Map();for(const r of rows){const d=new Date(r.time+"T00:00:00Z"),wd=(d.getUTCDay()+6)%7,k=new Date(d.getTime()-wd*86400000).toISOString().slice(0,10),w=m.get(k);
+if(!w)m.set(k,{time:k,open:r.open,high:r.high,low:r.low,close:r.close,volume:r.volume});else{w.high=Math.max(w.high,r.high);w.low=Math.min(w.low,r.low);w.close=r.close;w.volume+=r.volume}}return [...m.values()]}
+function emaLine(rows,n){const k=2/(n+1);let e=null;const out=[];rows.forEach((r,i)=>{e=e==null?r.close:r.close*k+e*(1-k);if(i>=n-1)out.push({time:r.time,value:+e.toFixed(2)})});return out}
+async function getBars(sym,k){if(k==="15m"||k==="2h"){const f=await chartFile("charts_intraday.json");const p=f&&f[k]&&f[k][sym];return p?rowsIntra(p):null}
+const f=await chartFile("charts_1d.json");const p=f&&f[sym];if(!p)return null;let rows=rowsDaily(p);
+try{const q=await chartFile("charts_intraday.json"),pi=q&&q["15m"]&&q["15m"][sym];if(pi&&pi.t.length){const day=x=>new Date((x+19800)*1000).toISOString().slice(0,10),last=day(pi.t[pi.t.length-1]);
+if(last>rows[rows.length-1].time){const ix=pi.t.map((t,i)=>i).filter(i=>day(pi.t[i])===last);rows.push({time:last,open:pi.o[ix[0]],high:Math.max(...ix.map(i=>pi.h[i])),low:Math.min(...ix.map(i=>pi.l[i])),close:pi.c[ix[ix.length-1]],volume:ix.reduce((a,i)=>a+pi.v[i],0)})}}}catch(e){}
+return k==="1w"?toWeekly(rows):rows}
+function tvCard(note){const u=k=>"https://www.tradingview.com/chart/?symbol=NSE%3A"+encodeURIComponent(cur.sym)+"&interval="+TVI[k];
+return `<div style="display:grid;place-items:center;height:100%;padding:24px"><div style="text-align:center;max-width:460px"><h3 style="font-size:20px">${esc(cur.sym)} chart</h3><p class="mute">${note}</p><a class="btn p" target="_blank" rel="noopener" href="${u(cur.tf)}" style="font-size:16px;padding:13px">Open ${TFL[cur.tf]} chart ↗</a><div class="seg" style="margin-top:12px">${["15m","2h","1d","1w"].map(k=>`<a target="_blank" rel="noopener" href="${u(k)}" style="text-decoration:none;color:var(--ink);padding:6px 13px;font-weight:700">${TFL[k]}</a>`).join("")}</div></div></div>`}
+function killChart(){if(CHART){try{CHART.remove()}catch(e){}CHART=null}}
+async function drawChart(){if(!cur)return;const el=$("#tvc"),k=cur.tf,sym=cur.sym,seq=++chSeq;killChart();
+el.innerHTML='<div class="mute" style="padding:24px">Loading chart…</div>';
+let rows=null;try{await loadLib();rows=await getBars(sym,k)}catch(e){}
+if(seq!==chSeq||!cur)return;
+if(!rows||rows.length<5){el.innerHTML=tvCard(typeof LightweightCharts==="undefined"?"The chart library could not be loaded here, so the chart opens on TradingView in a new tab.":(k==="15m"||k==="2h"?"Intraday candles are kept only for stocks with a live setup on that timeframe. Open it on TradingView instead.":"This stock is not in the chart data yet. It is added at the next scan; meanwhile it opens on TradingView."));return}
+el.innerHTML="";const cs=getComputedStyle(document.documentElement),col=(n,d)=>(cs.getPropertyValue(n)||"").trim()||d,ink=col("--ink","#1b2340"),line=col("--line","#e3dccb");
+const intra=k==="15m"||k==="2h";
+CHART=LightweightCharts.createChart(el,{width:el.clientWidth||700,height:Math.max(el.clientHeight,460),layout:{background:{color:"transparent"},textColor:ink},grid:{vertLines:{color:line},horzLines:{color:line}},rightPriceScale:{borderColor:line},timeScale:{borderColor:line,timeVisible:intra,secondsVisible:false},crosshair:{mode:0}});
+const C=CHART,cd=C.addCandlestickSeries({upColor:"#1a9d6c",downColor:"#e0475b",borderUpColor:"#1a9d6c",borderDownColor:"#e0475b",wickUpColor:"#1a9d6c",wickDownColor:"#e0475b"});cd.setData(rows);
+const vs=C.addHistogramSeries({priceFormat:{type:"volume"},priceScaleId:"vol",lastValueVisible:false,priceLineVisible:false});vs.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});
+vs.setData(rows.map(r=>({time:r.time,value:r.volume,color:r.close>=r.open?"rgba(26,157,108,.35)":"rgba(224,71,91,.35)"})));
+const EM=[[9,"#2f6fdb"],[21,"#e2a21a"],[50,"#8a3fa0"],[200,"#444b5c"]];
+for(const [n,cl] of EM){if(rows.length>n){const s=C.addLineSeries({color:cl,lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});s.setData(emaLine(rows,n))}}
+const L=(p,t,c,st)=>{p=Number(p);if(p>0&&isFinite(p))cd.createPriceLine({price:p,color:c,lineWidth:1,lineStyle:st,axisLabelVisible:true,title:t})};
+if(cur.tr&&cur.tr!==cur.e&&Number(cur.tr)!==Number(cur.e))L(cur.tr,"Trigger","#2f6fdb",2);L(cur.e,"Entry","#2f6fdb",0);L(cur.st,"Stop","#e0475b",0);L(cur.t2,"2R","#1a9d6c",2);L(cur.t3,"3R","#1a9d6c",3);
+const n=rows.length;C.timeScale().setVisibleLogicalRange({from:Math.max(0,n-90),to:n+6});
+const lg=document.createElement("div");lg.style.cssText="position:absolute;left:10px;top:6px;font-size:12px;font-weight:600;pointer-events:none;background:rgba(255,255,255,.0)";
+lg.innerHTML=`${esc(sym)} · ${TFL[k]} · `+EM.map(e=>`<span style="color:${e[1]}">EMA ${e[0]}</span>`).join(" · ")+' <span class="mute" style="font-weight:400">· <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="pointer-events:auto;color:inherit">Charts by TradingView Lightweight Charts™</a></span>';
+el.style.position="relative";el.appendChild(lg);
+window.onresize=()=>{if(CHART)CHART.applyOptions({width:el.clientWidth})}}
 function side(){const c=cur,has=c.e!=null&&c.e!=="",x=c.x;
 $("#ms").innerHTML=(has?`<div class="mute" style="font-size:12px">Levels from the ${TFL[c.rtf]||""} scan</div><div class="lv"><div><i>Close</i>${f(c.cl,2)}</div><div><i>Trigger</i>${f(c.tr,2)}</div><div><i>Stop</i>${f(c.st,2)}</div><div><i>Risk</i>${f(c.rk)}%</div><div><i>2R target</i>${f(c.t2,2)}</div><div><i>3R target</i>${f(c.t3,2)}</div></div><div>${c.rs?`<span class="chip ${c.rs>=94?"ok":""}">RS ${c.rs}</span>`:""}${c.gs&&c.gs!=="Unclassified"?`<span class="chip ${c.gs==="Surging"?"hot":""}">${c.gs} group</span>`:""}${c.cmp?'<span class="chip ok">Compressed</span>':'<span class="chip">Loose</span>'}${c.qv?'<span class="chip hot">Quiet Volume</span>':""}</div><div class="mute" style="font-size:12px;margin-top:6px">Add these as lines on the chart with the horizontal-line tool.</div><button class="btn p" id="bp">Plan this trade</button>`:"")+(x?`<div class="lv" style="margin-top:8px">${x.close!=null?`<div><i>Price</i>${f(x.close,2)}</div>`:""}<div><i>Strength (RS)</i>${x.rs}</div><div><i>From 52w high</i>${f(x.from_high)}%</div><div><i>1 week</i>${sg(x.r1w)}</div></div>`:"")+(!has&&!x?'<div class="mute">No active setup for this stock.</div>':"")+`<a class="btn s" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(c.sym)}">Open in TradingView</a><button class="btn s" id="bpin">${pins.has(c.sym)?"★ Pinned":"☆ Pin"}</button>`;
 if($("#bp"))$("#bp").onclick=()=>{P.entry=c.e;P.stop=c.st;closeChart();tab="planner";render()};$("#bpin").onclick=()=>{pins.has(c.sym)?pins.delete(c.sym):pins.add(c.sym);save();side();render()}}
 function openChart(o){cur=o;cur.rtf=o.tf;$("#mt").textContent=o.sym;$("#ml").textContent=o.gr||"";
 $("#mi").innerHTML=["15m","2h","1d","1w"].map(k=>`<button class="${cur.tf===k?"on":""}" data-mi="${k}">${TFL[k]}</button>`).join("");side();$("#md").hidden=false;document.body.style.overflow="hidden";drawChart()}
-function closeChart(){$("#md").hidden=true;document.body.style.overflow="";cur=null}
+function closeChart(){killChart();chSeq++;$("#md").hidden=true;document.body.style.overflow="";cur=null}
 function openSym(sym,grp,x){const r=LV[sym];if(r)return openChart({sym,tf:r.tf,e:r.status==="trigger"?r.close:r.trigger,st:r.stop,tr:r.trigger,t2:r.t2,t3:r.t3,rk:r.risk,cl:r.close,cmp:r.compressed,qv:r.quiet,gr:r.group,rs:r.rs,gs:r.gstatus,x});openChart({sym,tf:"1d",gr:grp,x})}
 $("#mx").onclick=closeChart;$("#md").onclick=e=>{if(e.target.id==="md")closeChart()};document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#md").hidden)closeChart()});
 function findStock(sym){for(const g of D.leadership.groups)for(const x of g.standouts)if(x.symbol===sym)return [x,g.group];const x=D.leadership.front_runners.find(z=>z.symbol===sym);return x?[x,x.group]:[null,""]}
