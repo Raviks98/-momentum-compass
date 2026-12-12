@@ -12,6 +12,14 @@ Patterns:
   MY  Multi-year        close above (or just under) the highest high of the last 3 years, when that high is
                         at least 18 months old
 
+Each pattern has a trigger (the ceiling) and a stop (the low of the pattern):
+  Flat Base = lowest low of the base, Quiet Weeks = lowest low of the three weeks, High Flag = lowest low since the
+  peak, Contractions = lowest low since the last peak, Blue Sky and Multi-year = lowest low of the last 10 sessions.
+
+Trigger, stop and targets (shown on the page): the trigger is the pattern's ceiling, the stop is the lowest low of
+the base or pause (for Blue Sky and Multi-year, the lowest low of the last 10 sessions), and the targets are 2 and 3
+times the stop distance above the trigger.
+
 Stage (1 to 4) uses the 30 week average of weekly closes:
   2 = above it and it is rising, 4 = below it and it is falling,
   3 = flat or mixed after a rise, 1 = flat or mixed after a fall.
@@ -24,8 +32,10 @@ DEF = dict(
     flat_min_weeks=5, flat_max_weeks=20, flat_depth=15.0, flat_near=6.0, flat_prior_gain=20.0,
     quiet_pct=1.5,
     flag_gain=90.0, flag_window=60, flag_max_pullback=25.0, flag_min_bars=5, flag_max_bars=40,
-    vcp_swing=4.0, vcp_min=3, vcp_last_max=10.0, vcp_first_min=10.0, vcp_first_max=45.0,
-    vcp_near=8.0, vcp_span=150,
+    vcp_swing=4.0, vcp_first_min=10.0, vcp_first_max=45.0, vcp_span=150,
+    vcp_min_loose=2, vcp_last_loose=15.0, vcp_near_loose=12.0,
+    vc_min_n=3, vc_adv_on=True, vc_adv=30.0, vc_st2_on=True, vc_vol_on=True, vc_vol=0.8,
+    vc_v5_on=True, vc_v5=1.0, vc_hl_on=True, vc_hl=2.0, vc_last_on=True, vc_last=8.0, vc_near=8.0, vc_pivot="final",
     multi_years=3, multi_min_age=1.5, multi_recent=10, multi_near=4.0, multi_max_over=20.0,
     spark_bars=30,
 )
@@ -130,7 +140,7 @@ def _blue(d, c):
     top = d.high.iloc[-n:].max()
     close = d.close.iloc[-1]
     if close >= top * (1 - c["blue_pct"] / 100) and close > d.e50.iloc[-1]:
-        return dict(ce=float(top), bd=round((1 - close / top) * 100, 1))
+        return dict(ce=float(top), bd=round((1 - close / top) * 100, 1), sl=float(d.low.iloc[-10:].min()))
     return None
 
 
@@ -151,7 +161,7 @@ def _flat(d, w, c):
         earlier = wk.close.iloc[-n - 27] if len(wk) >= n + 27 else None
         if earlier is None or before < earlier * (1 + c["flat_prior_gain"] / 100):
             continue
-        return dict(ce=float(hi), bw=n, bd=round(depth, 1))
+        return dict(ce=float(hi), bw=n, bd=round(depth, 1), sl=float(lo))
     return None
 
 
@@ -162,7 +172,7 @@ def _quiet(d, w, c):
     cl = wk.close.iloc[-3:]
     rng = (cl.max() - cl.min()) / cl.min() * 100
     if rng <= c["quiet_pct"]:
-        return dict(ce=float(wk.high.iloc[-3:].max()), bw=3, bd=round(rng, 2))
+        return dict(ce=float(wk.high.iloc[-3:].max()), bw=3, bd=round(rng, 2), sl=float(wk.low.iloc[-3:].min()))
     return None
 
 
@@ -186,11 +196,13 @@ def _flag(d, c):
     dip = (peak - lo[best + 1:].min()) / peak * 100 if flag_bars > 0 else 0
     close = d.close.iloc[-1]
     if dip <= c["flag_max_pullback"] and close >= peak * 0.8 and hi[best + 1:].max() <= peak * 1.03:
-        return dict(ce=float(peak), bw=round(flag_bars / 5, 1), bd=round(dip, 1))
+        return dict(ce=float(peak), bw=round(flag_bars / 5, 1), bd=round(dip, 1), sl=float(lo[best + 1:].min()))
     return None
 
 
 def _vcp(d, c):
+    """Loose VCP candidate with all the numbers the page needs. The strict yes/no is vc_pass(), which the page
+    repeats in JavaScript with your own settings, so every filter can be switched on the page."""
     n = min(len(d), 200)
     if n < 80:
         return None
@@ -203,22 +215,61 @@ def _vcp(d, c):
     for a, b in zip(piv, piv[1:]):
         if a[2] == 1 and b[2] == -1:
             pulls.append((a[0], a[1], b[0], b[1], (a[1] - b[1]) / a[1] * 100))
-    if len(pulls) < c["vcp_min"]:
+    if len(pulls) < c["vcp_min_loose"]:
         return None
     k = 1
     while k < len(pulls) and pulls[-1 - k][4] > pulls[-k][4]:
         k += 1
     run = pulls[-k:]
-    if len(run) < c["vcp_min"]:
+    if len(run) < c["vcp_min_loose"]:
         return None
     first, last = run[0], run[-1]
-    if not (c["vcp_first_min"] <= first[4] <= c["vcp_first_max"]) or last[4] > c["vcp_last_max"]:
+    if not (c["vcp_first_min"] <= first[4] <= c["vcp_first_max"]) or last[4] > c["vcp_last_loose"]:
         return None
-    peak = max(p[1] for p in run)
-    if close_now < peak * (1 - c["vcp_near"] / 100) or n - first[0] > c["vcp_span"]:
+    nr = (1 - close_now / last[1]) * 100
+    if nr > c["vcp_near_loose"] or n - first[0] > c["vcp_span"]:
         return None
-    ce = float(d.high.iloc[-n:].iloc[first[0]:].max())
-    return dict(ce=ce, bw=round((n - first[0]) / 5, 1), bd=round(first[4], 1), nc=len(run))
+    off = len(d) - n
+    fi, ai = off + first[0], off + last[0]
+    vol = d.volume.to_numpy()
+    seg = d.close.iloc[max(0, fi - 130):fi + 1]
+    gain = round((float(d.close.iloc[fi]) / float(seg.min()) - 1) * 100, 1) if len(seg) >= 40 else None
+    v1 = vol[fi:off + first[2] + 1].mean()
+    v2 = vol[ai:off + last[2] + 1].mean()
+    vr = round(float(v2 / v1), 2) if v1 > 0 else None
+    v50 = vol[-50:].mean()
+    v5 = round(float(vol[-5:].mean() / v50), 2) if v50 > 0 else None
+    troughs = [r[3] for r in run]
+    hl = round(min((troughs[i] / troughs[i - 1] - 1) * 100 for i in range(1, len(troughs))), 1) if len(troughs) > 1 else 0.0
+    return dict(n=len(run), dp=[round(r[4], 1) for r in run], gain=gain, vr=vr, v5=v5, hl=hl, nr=round(nr, 1),
+                pv=float(d.high.iloc[max(0, ai - 2):ai + 3].max()), bh=float(d.high.iloc[fi:].max()),
+                lo=float(d.low.iloc[ai:].min()), bw=round((n - first[0]) / 5, 1), bd=round(first[4], 1))
+
+
+def vc_pass(v, st, S):
+    """Does a VCP candidate pass the chosen filters? (Mirrored in index.html: keep the two in step.)"""
+    if v["n"] < S["vc_min_n"]:
+        return False
+    if S["vc_last_on"] and v["dp"][-1] > S["vc_last"]:
+        return False
+    if v["nr"] > S["vc_near"]:
+        return False
+    if S["vc_adv_on"] and (v["gain"] is None or v["gain"] < S["vc_adv"]):
+        return False
+    if S["vc_st2_on"] and st != 2:
+        return False
+    if S["vc_vol_on"] and (v["vr"] is None or v["vr"] > S["vc_vol"]):
+        return False
+    if S["vc_v5_on"] and (v["v5"] is None or v["v5"] > S["vc_v5"]):
+        return False
+    if S["vc_hl_on"] and v["hl"] < -S["vc_hl"]:
+        return False
+    return True
+
+
+def vc_level(v, S):
+    """Trigger for a VCP: the high of the final contraction (default) or the whole base high."""
+    return v["pv"] if S["vc_pivot"] == "final" else v["bh"]
 
 
 def _multi(d, c):
@@ -239,7 +290,7 @@ def _multi(d, c):
         state = "near"
     else:
         return None
-    return dict(ce=ce, my=state, bw=round(age / 252, 1), bd=round((close / ce - 1) * 100, 1))
+    return dict(ce=ce, my=state, bw=round(age / 252, 1), bd=round((close / ce - 1) * 100, 1), sl=float(d.low.iloc[-10:].min()))
 
 
 def scan_one(sym, d, rs, group, c):
@@ -255,19 +306,23 @@ def scan_one(sym, d, rs, group, c):
     nx = next_ceiling(w, close)
     found = {}
     for code, fn in (("BS", lambda: _blue(dd, c)), ("FB", lambda: _flat(dd, w, c)), ("QW", lambda: _quiet(dd, w, c)),
-                     ("HF", lambda: _flag(dd, c)), ("VC", lambda: _vcp(dd, c)), ("MY", lambda: _multi(dd, c))):
+                     ("HF", lambda: _flag(dd, c)), ("MY", lambda: _multi(dd, c))):
         try:
             x = fn()
         except Exception:
             x = None
         if x:
             found[code] = x
+    try:
+        vc = _vcp(dd, c)
+    except Exception:
+        vc = None
     prev = float(dd.close.iloc[-2]) if len(dd) > 1 else close
     avg = float(dd.volume.iloc[-21:-1].mean()) if len(dd) > 21 else 0
     row = dict(s=sym, g=group, st=st, rs=rs, c=round(close, 2), ch=round((close / prev - 1) * 100, 2),
                vx=round(float(dd.volume.iloc[-1]) / avg, 1) if avg else None,
                nx=None if nx is None else round(nx, 2), sp=spark(dd.close.to_numpy(), c["spark_bars"]))
-    return row, found
+    return row, found, vc
 
 
 def meta_of(d, c):
@@ -278,6 +333,29 @@ def meta_of(d, c):
     close = float(d.close.iloc[-1])
     nx = next_ceiling(w, close)
     return [stage(w), None if nx is None else round(nx, 2), spark(d.close.to_numpy(), c["spark_bars"])]
+
+
+ORDER = ("MY", "FB", "VC", "HF", "QW", "BS")
+
+
+def levels(row, pts):
+    """Fill the primary pattern's trigger, stop, risk and targets into the row (default settings)."""
+    for code in ORDER:
+        if code in pts:
+            x = pts[code]
+            row["pk"] = code
+            row["ce"], row["bw"], row["bd"] = round(x["ce"], 2), x.get("bw"), x.get("bd")
+            row["cd"] = round((row["c"] / x["ce"] - 1) * 100, 1)
+            sl = x.get("sl")
+            if sl is not None and 0 < sl < x["ce"]:
+                risk = x["ce"] - sl
+                row["sl"] = round(sl, 2)
+                row["rk"] = round(risk / x["ce"] * 100, 1)
+                row["t2"] = round(x["ce"] + 2 * risk, 2)
+                row["t3"] = round(x["ce"] + 3 * risk, 2)
+            if code == "VC":
+                row["nc"] = x.get("nc")
+            return
 
 
 def build(frames, liquid, rs_map, grp, extra_syms, conf=None):
@@ -293,22 +371,20 @@ def build(frames, liquid, rs_map, grp, extra_syms, conf=None):
             out = None
         if not out:
             continue
-        row, found = out
-        if found:
-            row["p"] = sorted(found)
-            ce = None
-            for code in ("MY", "FB", "VC", "HF", "QW", "BS"):
-                if code in found:
-                    ce = found[code]
-                    row["pk"] = code
-                    row["ce"], row["bw"], row["bd"] = round(ce["ce"], 2), ce.get("bw"), ce.get("bd")
-                    row["cd"] = round((row["c"] / ce["ce"] - 1) * 100, 1)
-                    break
+        row, found, vc = out
+        pts = {k: {a: b for a, b in v.items() if a in ("ce", "sl", "bw", "bd")} for k, v in found.items()}
+        if vc:
+            row["vc"] = vc
+        if pts or vc:
             if "MY" in found:
                 row["my"] = found["MY"]["my"]
-            if "VC" in found:
-                row["nc"] = found["VC"].get("nc")
-            for k in found:
+            row["pt"] = pts
+            use = dict(pts)
+            if vc and vc_pass(vc, row["st"], c):
+                use["VC"] = dict(ce=vc_level(vc, c), sl=vc["lo"], bw=vc["bw"], bd=vc["bd"], nc=vc["n"])
+            row["p"] = sorted(use)
+            levels(row, use)
+            for k in use:
                 counts[k] += 1
             rows.append(row)
         elif s in extra_syms:
@@ -319,4 +395,4 @@ def build(frames, liquid, rs_map, grp, extra_syms, conf=None):
             m = meta_of(frames[s], c)
             if m:
                 meta[s] = m
-    return dict(rows=rows, counts=counts, meta=meta, defaults={k: c[k] for k in DEF}, names=NAMES)
+    return dict(ver=2, rows=rows, counts=counts, meta=meta, defaults={k: c[k] for k in DEF}, names=NAMES)

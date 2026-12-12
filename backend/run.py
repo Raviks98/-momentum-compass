@@ -625,7 +625,11 @@ def main():
         pr = patterns.build(lframes, liquid, strength["rs"], grp, extra, CFG.get("patterns"))
         pr["generated"] = now.strftime("%d %b %Y, %H:%M IST")
         ppath = OUT / "patterns.json"
-        if now.hour >= 16 or now.weekday() >= 5 or not ppath.exists():
+        try:
+            old_ver = json.loads(ppath.read_text()).get("ver") if ppath.exists() else None
+        except Exception:
+            old_ver = None
+        if now.hour >= 16 or now.weekday() >= 5 or old_ver != 2:
             dump("patterns.json", pr)
         else:
             # Patterns use finished bars, so during market hours the tags do not change. Only top up the
