@@ -81,9 +81,23 @@ td.r,th.r{text-align:right}tr[data-chart]{cursor:pointer}tr[data-chart]:hover{ba
 .btn.p{background:var(--acc);color:#fff}[data-theme=dark] .btn.p{color:#1c2557}.btn.s{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:14px}
 @media(max-width:900px){.two{grid-template-columns:1fr}.mbody{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line)}header input{width:100%}}
-.lane{border-radius:12px;padding:10px 12px;margin-bottom:10px}.lane .lh{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}.rchip{display:inline-block;background:var(--card,#fff);border:1px solid;border-radius:14px;padding:5px 9px;margin:3px 4px 3px 0;font-size:12.5px;color:var(--ink)}[data-theme=dark] .lane{filter:none}</style></head><body>
-<header><div><div class="logo">Momentum <span>Compass</span></div><div class="sub" id="stat">Loading…</div></div><span style="flex:1"></span><input id="q" placeholder="Search symbol or group"><button class="ib a" id="rf">Refresh now</button><button class="ib" id="th">Theme</button></header>
-<nav id="nav"></nav><main id="app"></main>
+.lane{border-radius:12px;padding:10px 12px;margin-bottom:10px}.lane .lh{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}.rchip{display:inline-block;background:var(--card,#fff);border:1px solid;border-radius:14px;padding:5px 9px;margin:3px 4px 3px 0;font-size:12.5px;color:var(--ink)}[data-theme=dark] .lane{filter:none}
+#mb{display:none}#nbk{display:none}.ns{display:none}
+@media(min-width:900px){#shell{display:flex;align-items:flex-start}#shell>main{flex:1;min-width:0;max-width:none;margin:0}
+nav{position:sticky;top:0;align-self:flex-start;flex:none;width:220px;height:100vh;overflow-y:auto;flex-direction:column;gap:2px;padding:12px 10px;border-bottom:0;border-right:1px solid var(--line)}
+nav button{text-align:left;border-radius:8px;padding:9px 12px;font-weight:600;color:var(--ink)}nav button:hover{background:var(--card2)}
+nav button.on{background:var(--card2);color:var(--ink);box-shadow:0 0 0 1px var(--line);font-weight:800;border-left:4px solid var(--acc)}[data-theme=dark] nav button.on{color:var(--ink)}
+.ns{display:block;font-size:10px;letter-spacing:.8px;color:var(--mute);font-weight:800;padding:14px 10px 4px;text-transform:uppercase}}
+@media(max-width:899px){#mb{display:inline-block;padding:7px 13px}header{gap:8px}
+nav{position:fixed;top:0;left:0;bottom:0;width:250px;z-index:30;flex-direction:column;gap:2px;padding:14px 10px;overflow-y:auto;border-right:1px solid var(--line);transform:translateX(-105%);transition:transform .2s;box-shadow:none}
+body.mo nav{transform:none;box-shadow:6px 0 22px rgba(0,0,0,.3)}
+nav button{text-align:left;border-radius:8px;padding:11px 12px;font-weight:600;color:var(--ink)}
+nav button.on{background:var(--card2);color:var(--ink);box-shadow:0 0 0 1px var(--line);font-weight:800;border-left:4px solid var(--acc)}[data-theme=dark] nav button.on{color:var(--ink)}
+.ns{display:block;font-size:10px;letter-spacing:.8px;color:var(--mute);font-weight:800;padding:14px 10px 4px;text-transform:uppercase}
+body.mo #nbk{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}}
+</style></head><body>
+<header><button class="ib" id="mb" aria-label="Menu">☰</button><div><div class="logo">Momentum <span>Compass</span></div><div class="sub" id="stat">Loading…</div></div><span style="flex:1"></span><input id="q" placeholder="Search symbol or group"><button class="ib a" id="rf">Refresh now</button><button class="ib" id="th">Theme</button></header>
+<div id="shell"><nav id="nav"></nav><main id="app"></main></div><div id="nbk"></div>
 <footer>Educational only. Not investment advice. Not a SEBI-registered adviser. Data: Yahoo Finance and NSE. The page checks for new data every minute; scans run every 15 minutes in market hours.</footer>
 <div class="md" id="md" hidden><div class="mb"><div class="mh"><b id="mt"></b><span id="ml" class="mute"></span><div class="seg" id="mi"></div><button class="mx" id="mx">Close ✕</button></div><div class="mbody"><div id="tvc"></div><aside class="side" id="ms"></aside></div></div></div>
 <script>
@@ -98,7 +112,7 @@ const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Co
 function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("mc-theme",t)}catch(e){}}
 let t0=null;try{t0=localStorage.getItem("mc-theme")}catch(e){}
 theme(t0||"light");
-$("#th").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+if($("#mb"))$("#mb").onclick=()=>document.body?.classList.toggle("mo");if($("#nbk"))$("#nbk").onclick=()=>document.body?.classList.remove("mo");$("#th").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 $("#q").oninput=e=>{q=e.target.value.trim().toUpperCase();render()};
 const empty=(a,b)=>`<div class="empty"><b>${a}</b>${b}</div>`;
 const hit=r=>!q||r.symbol.includes(q)||(r.group||"").toUpperCase().includes(q);
@@ -286,7 +300,8 @@ function lab(){const sw=`<div class="bar"><div class="seg"><button class="${labV
 function planner(){return `<div class="card" style="max-width:900px"><h3>Quantity Planner</h3><div class="plan"><label>Capital (₹)<input id="p1" type="number" value="${P.cap}"></label><label>Risk per trade (%)<input id="p2" type="number" step="0.1" value="${P.risk}"></label><label>Entry (₹)<input id="p3" type="number" step="0.05" value="${P.entry}"></label><label>Stop (₹)<input id="p4" type="number" step="0.05" value="${P.stop}"></label></div><div class="res" id="po2"></div></div>`}
 function plan(){const c=+$("#p1").value,r=+$("#p2").value,e=+$("#p3").value,s=+$("#p4").value;P={cap:c,risk:r,entry:$("#p3").value,stop:$("#p4").value};const ps=e-s;
 $("#po2").innerHTML=ps>0&&c>0&&r>0?(()=>{const n=Math.floor(c*r/100/ps);return `Quantity ${n}<div class="mute" style="font-size:14px;font-weight:400">Amount ₹${Math.round(n*e).toLocaleString("en-IN")} · Risk ₹${Math.round(n*ps).toLocaleString("en-IN")} · 2R ₹${f(e+2*ps,2)} · 3R ₹${f(e+3*ps,2)}</div>`})():'<span class="mute" style="font-size:14px;font-weight:400">Enter an entry above the stop.</span>'}
-function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
+const NAVG=[["Market",["overview","themes","leaders"]],["Setups",["compressed","setups","today","agrade","technical"]],["Tools",["lab","planner"]]];
+function render(){document.body?.classList.remove("mo");const tm=Object.fromEntries(tabs);$("#nav").innerHTML=NAVG.map(g=>`<div class="ns">${g[0]}</div>`+g[1].map(k=>`<button class="${tab===k?"on":""}" data-t="${k}">${tm[k]}</button>`).join("")).join("")+tabs.filter(t=>!NAVG.some(g=>g[1].includes(t[0]))).map(t=>`<button class="${tab===t[0]?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
 if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,agrade,today,ipo:ipoTab,leaders,lab,planner}[tab]();scrollTo(0,y);document.querySelectorAll(".mxs").forEach(e=>{e.scrollLeft=e.scrollWidth});
 if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};if($("#vo"))$("#vo").onchange=e=>{volOnly=e.target.checked;render()};if($("#qo"))$("#qo").onchange=e=>{quietOnly=e.target.checked;render()};if($("#rso"))$("#rso").onchange=e=>{rsOnly=e.target.checked;render()};if($("#sgo"))$("#sgo").onchange=e=>{surgeOnly=e.target.checked;render()};
 if($("#ag1")){$("#ag1").onchange=e=>{agRs=e.target.checked;render()};$("#ag2").onchange=e=>{agSg=e.target.checked;render()};$("#ag3").onchange=e=>{agSa=e.target.checked;render()}}
