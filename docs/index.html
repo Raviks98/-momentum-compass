@@ -81,7 +81,7 @@ td.r,th.r{text-align:right}tr[data-chart]{cursor:pointer}tr[data-chart]:hover{ba
 .btn.p{background:var(--acc);color:#fff}[data-theme=dark] .btn.p{color:#1c2557}.btn.s{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
 footer{text-align:center;color:var(--mute);font-size:12px;padding:14px}
 @media(max-width:900px){.two{grid-template-columns:1fr}.mbody{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line)}header input{width:100%}}
-</style></head><body>
+.lane{border-radius:12px;padding:10px 12px;margin-bottom:10px}.lane .lh{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}.rchip{display:inline-block;background:var(--card,#fff);border:1px solid;border-radius:14px;padding:5px 9px;margin:3px 4px 3px 0;font-size:12.5px;color:var(--ink)}[data-theme=dark] .lane{filter:none}</style></head><body>
 <header><div><div class="logo">Momentum <span>Compass</span></div><div class="sub" id="stat">Loading…</div></div><span style="flex:1"></span><input id="q" placeholder="Search symbol or group"><button class="ib a" id="rf">Refresh now</button><button class="ib" id="th">Theme</button></header>
 <nav id="nav"></nav><main id="app"></main>
 <footer>Educational only. Not investment advice. Not a SEBI-registered adviser. Data: Yahoo Finance and NSE. The page checks for new data every minute; scans run every 15 minutes in market hours.</footer>
@@ -357,18 +357,27 @@ return `<section><h2>Breadth matrix <span class="mute" style="font-weight:400;fo
 <div style="margin-top:8px"><span class="mute" style="font-size:12px">Equal-weight line of the same stocks</span>${mxEq(eq)}</div>
 <div class="says"><b>What this says</b><ul>${b.map(x=>`<li>${x}</li>`).join("")}</ul></div></div></section>`}
 function quad(x,y){return x>=100?(y>=100?"Leading":"Weakening"):(y>=100?"Improving":"Lagging")}
-function rotation(){if(!RT)return "";const G=RT[rrT]||[];if(!G.length)return "";
+function rotation(){if(!RT)return "";const GA=RT[rrT]||[];if(!GA.length)return "";const G=GA.slice(0,7).map(g=>({...g,pts:g.pts.slice(-6)}));
 const all=G.flatMap(g=>g.pts),W=520,H=400,pad=34;let mx=Math.max(1.5,...all.map(p=>Math.abs(p[0]-100)),...all.map(p=>Math.abs(p[1]-100)))*1.15;
 const X=v=>pad+(v-(100-mx))/(2*mx)*(W-2*pad),Y=v=>pad+(100+mx-v)/(2*mx)*(H-2*pad);
 const col=["#2f6fdb","#e2a21a","#8a3fa0","#1a9d6c","#e0475b","#0e9aa7","#7a5c2e"];
 const qs=`<rect x="${X(100)}" y="${pad}" width="${W-pad-X(100)}" height="${Y(100)-pad}" fill="rgba(26,157,108,.10)"/><rect x="${pad}" y="${pad}" width="${X(100)-pad}" height="${Y(100)-pad}" fill="rgba(47,111,219,.10)"/><rect x="${X(100)}" y="${Y(100)}" width="${W-pad-X(100)}" height="${H-pad-Y(100)}" fill="rgba(226,162,26,.12)"/><rect x="${pad}" y="${Y(100)}" width="${X(100)-pad}" height="${H-pad-Y(100)}" fill="rgba(224,71,91,.10)"/>`;
 const lab=`<g font-size="12" font-weight="700" fill="var(--mute)"><text x="${pad+6}" y="${pad+16}">Improving</text><text x="${W-pad-6}" y="${pad+16}" text-anchor="end">Leading</text><text x="${W-pad-6}" y="${H-pad-8}" text-anchor="end">Weakening</text><text x="${pad+6}" y="${H-pad-8}">Lagging</text></g>`;
 const lines=G.map((g,i)=>{const c=col[i%col.length],pt=g.pts,last=pt[pt.length-1];return `<polyline points="${pt.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="${c}" stroke-width="1.6" opacity=".7"/>${pt.slice(0,-1).map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2" fill="${c}" opacity=".6"/>`).join("")}<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="5.5" fill="${c}"><title>${esc(g.group)}: ratio ${last[0]}, momentum ${last[1]}</title></circle><text x="${X(last[0])+8}" y="${Y(last[1])+4}" font-size="11" font-weight="700" fill="var(--ink)">${esc(g.group.length>16?g.group.slice(0,15)+"…":g.group)}</text>`}).join("");
-return `<section><h2>Sector rotation <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">top ${G.length} groups against ${esc(RT.benchmark)}</span></h2><div class="card">
+const QN={Leading:["▲","#2f9a6b","Stronger than the market and still gaining"],Improving:["↗","#2f6fdb","Weaker than the market, but gaining"],Weakening:["↘","#d99a12","Stronger than the market, but losing pace"],Lagging:["▼","#dd4f5c","Weaker than the market and losing"]};
+const LN={Leading:[],Improving:[],Weakening:[],Lagging:[]};
+GA.forEach(g=>{const a=g.pts[g.pts.length-1],b=g.pts.length>1?g.pts[g.pts.length-2]:null;LN[quad(a[0],a[1])].push({g,up:b?a[0]>=b[0]:null})});
+const per=rrT==="weekly"?"last week":"the previous session";
+const lanes=Object.keys(QN).map(k=>{const d=QN[k];const ch=LN[k].sort((x,y)=>y.g.pts[y.g.pts.length-1][0]-x.g.pts[x.g.pts.length-1][0]).map(o=>{const a=o.g.pts[o.g.pts.length-1];return `<span class="rchip" style="border-color:${d[1]}66" title="${esc(o.g.group)} · rank ${o.g.rank} · strength ${a[0]}, momentum ${a[1]}">${esc(o.g.group)}${o.up===null?"":` <b style="color:${o.up?"#2f9a6b":"#dd4f5c"}">${o.up?"↑":"↓"}</b>`}</span>`}).join("")||'<span class="mute" style="font-size:12px">None right now</span>';
+return `<div class="lane" style="background:${d[1]}1f;border-left:5px solid ${d[1]}"><div class="lh"><b style="color:${d[1]}">${d[0]} ${k}</b><span class="mute">${LN[k].length} group${LN[k].length===1?"":"s"}</span></div><div class="mute" style="font-size:11.5px;margin:2px 0 6px">${d[2]}</div>${ch}</div>`}).join("");
+return `<section><h2>Sector rotation <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">top ${GA.length} groups against ${esc(RT.benchmark)}</span></h2><div class="card">
 <div style="display:flex;justify-content:flex-end;margin-bottom:4px"><span class="seg">${[["weekly","Weekly"],["daily","Daily"]].map(([k,l])=>`<button class="${rrT===k?"on":""}" data-rrt="${k}">${l}</button>`).join("")}</span></div>
+<p class="plain" style="margin-top:0">Where each group stands against the market. Arrow on a chip: <b style="color:#2f9a6b">↑</b> gained strength vs ${per}, <b style="color:#dd4f5c">↓</b> lost strength.</p>
+${lanes}
+<details class="how"><summary>Advanced: rotation chart</summary>
 <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Sector rotation chart">${qs}<line x1="${X(100)}" x2="${X(100)}" y1="${pad}" y2="${H-pad}" stroke="var(--mute)" stroke-dasharray="4 3"/><line y1="${Y(100)}" y2="${Y(100)}" x1="${pad}" x2="${W-pad}" stroke="var(--mute)" stroke-dasharray="4 3"/>${lab}${lines}<text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="10" fill="var(--mute)">Relative strength (RS-Ratio) →</text><text transform="rotate(-90)" x="${-H/2}" y="11" text-anchor="middle" font-size="10" fill="var(--mute)">Momentum (RS-Momentum) →</text></svg>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${G.map((g,i)=>{const l=g.pts[g.pts.length-1];return `<span class="chip" style="border-left:4px solid ${col[i%col.length]}">#${g.rank} ${esc(g.group)} · ${quad(l[0],l[1])}</span>`}).join("")}</div>
-<p class="mute" style="font-size:12px;margin:8px 0 0">The dot is the latest ${rrT==="weekly"?"week":"session"}; the line is the last 6. Groups usually move clockwise: Improving, Leading, Weakening, Lagging. An approximation of a relative rotation graph, built from our own group indices; both axes are centred on 100.</p></div></section>`}
+<p class="mute" style="font-size:12px;margin:8px 0 0">The dot is the latest ${rrT==="weekly"?"week":"session"}; the line is the last 6. Groups usually move clockwise: Improving, Leading, Weakening, Lagging. An approximation of a relative rotation graph, built from our own group indices; both axes are centred on 100.</p></details></div></section>`}
 /* IPO Watch: recent listings judged by base structure */
 let IPL=[],BR=null,RT=null,brR="6m",rrT="weekly";
 const IPS={"Trigger":"up","Setting up":"ok","Forming":"","Extended":"","Weak trend":"","No base":"","Too fresh":"","Broken":"dn"};
