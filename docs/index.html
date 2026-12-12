@@ -70,10 +70,10 @@ const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>(
 const f=(v,d=1)=>v==null||v===""||isNaN(v)?"-":Number(v).toFixed(d),cls=v=>v>0?"pos":v<0?"neg":"";
 const sg=v=>v==null||isNaN(v)?"-":(v>0?"+":"")+Number(v).toFixed(1)+"%";
 const TFL={"1d":"Daily","1w":"Weekly","2h":"2 hour","15m":"15 min"},TVI={"1d":"D","1w":"W","2h":"120","15m":"15"};
-let lastCheck=0,seenMc=null,MC=null,MB=null,mst="any",agTab="active",bd="any",ttSrc="all",ttGr="all",ttRs=0,ttSl="any",ttVx=0,ttSg=false,ttDay=true,ttKey="pressure",ttDir=-1,TT=[],agRs=true,agSg=true,agSa=true,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
+let lastCheck=0,seenMc=null,MC=null,MB=null,mst="any",agTab="active",rdView="surge",IPO=null,ipSt="all",ipThin=true,ipAbove=false,ipKey="stage",ipDir=1,bd="any",ttSrc="all",ttGr="all",ttRs=0,ttSl="any",ttVx=0,ttSg=false,ttDay=true,ttKey="pressure",ttDir=-1,TT=[],agRs=true,agSg=true,agSa=true,mcMode="open",mcExit="t2",mcSl="any",mcRsOn=false,mcRs=90,tdSl="any",tdRsOn=false,tdRs=90,mcSt="all",LEDG=[],labView="past",ledTf="1d",rsOnly=false,surgeOnly=false,BTD=null,labTf="1d",view="wait",volOnly=false,quietOnly=false,D,I,tab="overview",tf="1d",sub="setting_up",tv="Improving",q="",sort="pressure",pinOnly=false,pins=new Set(),open=new Set(),P={cap:500000,risk:1,entry:"",stop:""},cur=null,LV={};
 try{pins=new Set(JSON.parse(localStorage.getItem("mc-pins")||"[]"))}catch(e){}
 const save=()=>{try{localStorage.setItem("mc-pins",JSON.stringify([...pins]))}catch(e){}};
-const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["technical","Technical Basis"],["agrade","A-Grade Setups"],["today","Today's Triggers"],["leaders","Leaders"],["lab","Results Lab"],["planner","Quantity Planner"]];
+const tabs=[["overview","Overview"],["themes","Theme Tracker"],["compressed","Compressed Bases"],["setups","Triggers & Setups"],["technical","Breakout Radar"],["agrade","A-Grade Setups"],["today","Today's Triggers"],["leaders","Leaders"],["lab","Results Lab"],["planner","Quantity Planner"]];
 function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("mc-theme",t)}catch(e){}}
 let t0=null;try{t0=localStorage.getItem("mc-theme")}catch(e){}
 theme(t0||"light");
@@ -154,9 +154,10 @@ return `<div class="charts"><div class="card"><h3>Group status</h3><div style="d
 function overview(){const m=D.market,b=D.leadership.board.filter(g=>!q||g.group.toUpperCase().includes(q)||g.standouts.some(x=>x.symbol.includes(q)));
 const col={"Full Size":"var(--good)","Reduced":"var(--warn)","Defensive":"#e0702a","Stand Aside":"var(--bad)"}[m.stance]||"var(--acc2)";
 const all=["1d","1w","2h","15m"].flatMap(t=>[...getS(t).triggers,...getS(t).setting_up]).filter(r=>r.compressed&&hit(r)&&bdOk(r)).sort(sorters.pressure).slice(0,12);
-const nT=MC&&MC.today?MC.today.length:0,sg2=(MC&&MC.today?MC.today:[]).map((r,i)=>Object.assign({},r,{_i:i})).filter(bdOk),sr2=(MC&&MC.recent?MC.recent:[]).map((r,i)=>Object.assign({},r,{_i:nT+i})).filter(bdOk);const tb=MC?`<div class="card"><h3>Technical Basis · Surge Breakout ${sg2.length?"· "+sg2.length+" today":""}</h3>${sg2.length?`<div class="grid">${sg2.slice(0,12).map(r=>`<div class="sc" data-mc="${r._i}"><div class="sh"><b>${esc(r.symbol)}</b>${r.thin?'<span class="chip">Thin</span>':""}<span style="flex:1"></span><span class="chip ok">Trigger</span></div><div class="kv"><span>Entry</span><b>${f(r.close,2)}</b></div><div class="kv"><span>Stop (day low)</span><b>${f(r.stop,2)}</b></div><div class="kv"><span>2x / 3x targets</span><b>${f(r.t2,2)} / ${f(r.t3,2)}</b></div></div>`).join("")}</div>`:`<p class="mute" style="margin:0 0 6px">No Surge Breakout trigger on the latest bar.${sr2.length?" Earlier in the last 10 sessions:":""}</p>${sr2.slice(0,10).map(r=>`<span class="chip ${r.status==="stopped"?"dn":r.best?"up":""}" data-mc="${r._i}" style="cursor:pointer">${esc(r.symbol)} · ${fb(r.bar,"1d")}</span>`).join(" ")}`}<p class="mute" style="margin:8px 0 0;font-size:12px">Full list, targets and history are on the Technical Basis tab.</p></div>`:"";
+const nT=MC&&MC.today?MC.today.length:0,sg2=(MC&&MC.today?MC.today:[]).map((r,i)=>Object.assign({},r,{_i:i})).filter(bdOk),sr2=(MC&&MC.recent?MC.recent:[]).map((r,i)=>Object.assign({},r,{_i:nT+i})).filter(bdOk);const tb=MC?`<div class="card"><h3>Breakout Radar · Surge Breakout ${sg2.length?"· "+sg2.length+" today":""}</h3>${sg2.length?`<div class="grid">${sg2.slice(0,12).map(r=>`<div class="sc" data-mc="${r._i}"><div class="sh"><b>${esc(r.symbol)}</b>${r.thin?'<span class="chip">Thin</span>':""}<span style="flex:1"></span><span class="chip ok">Trigger</span></div><div class="kv"><span>Entry</span><b>${f(r.close,2)}</b></div><div class="kv"><span>Stop (day low)</span><b>${f(r.stop,2)}</b></div><div class="kv"><span>2x / 3x targets</span><b>${f(r.t2,2)} / ${f(r.t3,2)}</b></div></div>`).join("")}</div>`:`<p class="mute" style="margin:0 0 6px">No Surge Breakout trigger on the latest bar.${sr2.length?" Earlier in the last 10 sessions:":""}</p>${sr2.slice(0,10).map(r=>`<span class="chip ${r.status==="stopped"?"dn":r.best?"up":""}" data-mc="${r._i}" style="cursor:pointer">${esc(r.symbol)} · ${fb(r.bar,"1d")}</span>`).join(" ")}`}<p class="mute" style="margin:8px 0 0;font-size:12px">Full list, targets and history are on the Breakout Radar tab.</p></div>`:"";
 return `<div class="card hero" style="--st:${col}"><div><div class="mute">Thrust Gauge</div><div class="stance">${esc(m.stance)}</div><div class="mute">Suggested size ${m.size*100}% of normal</div></div>
 <div class="stats"><div class="stat"><span class="mute">Up vs down movers</span><b>${m.ratio}</b><span class="mute">${m.up} up · ${m.down} down</span></div><div class="stat"><span class="mute">Above 50-day avg</span><b>${m.above50}%</b></div><div class="stat"><span class="mute">Near 52-week high</span><b>${m.near_high}</b><span class="mute">of ${m.universe}</span></div><div class="stat"><span class="mute">Front-runners</span><b>${m.front}</b></div></div></div>
+${BR||RT?`<div class="two">${breadth()}${rotation()}</div>`:""}
 <div class="bar"><span class="mute" style="font-size:12.5px">Filter the lists below:</span>${bdSel()}</div>
 ${tb}
 ${charts()}
@@ -220,9 +221,10 @@ function planner(){return `<div class="card" style="max-width:900px"><h3>Quantit
 function plan(){const c=+$("#p1").value,r=+$("#p2").value,e=+$("#p3").value,s=+$("#p4").value;P={cap:c,risk:r,entry:$("#p3").value,stop:$("#p4").value};const ps=e-s;
 $("#po2").innerHTML=ps>0&&c>0&&r>0?(()=>{const n=Math.floor(c*r/100/ps);return `Quantity ${n}<div class="mute" style="font-size:14px;font-weight:400">Amount ₹${Math.round(n*e).toLocaleString("en-IN")} · Risk ₹${Math.round(n*ps).toLocaleString("en-IN")} · 2R ₹${f(e+2*ps,2)} · 3R ₹${f(e+3*ps,2)}</div>`})():'<span class="mute" style="font-size:14px;font-weight:400">Enter an entry above the stop.</span>'}
 function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"on":""}" data-t="${t[0]}">${t[1]}</button>`).join("");
-if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,agrade,today,leaders,lab,planner}[tab]();scrollTo(0,y);
+if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,agrade,today,ipo:ipoTab,leaders,lab,planner}[tab]();scrollTo(0,y);
 if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};if($("#vo"))$("#vo").onchange=e=>{volOnly=e.target.checked;render()};if($("#qo"))$("#qo").onchange=e=>{quietOnly=e.target.checked;render()};if($("#rso"))$("#rso").onchange=e=>{rsOnly=e.target.checked;render()};if($("#sgo"))$("#sgo").onchange=e=>{surgeOnly=e.target.checked;render()};
 if($("#ag1")){$("#ag1").onchange=e=>{agRs=e.target.checked;render()};$("#ag2").onchange=e=>{agSg=e.target.checked;render()};$("#ag3").onchange=e=>{agSa=e.target.checked;render()}}
+if($("#ip1")){const b2=(i,fn)=>{$("#"+i).onchange=e=>{fn(e.target);render()}};b2("ip1",x=>ipSt=x.value);b2("ip3",x=>ipThin=x.checked);b2("ip4",x=>ipAbove=x.checked);const S=ipoSet();b2("ip5",x=>{S.fresh_on=x.checked;ipoSave()});b2("ip6",x=>{S.fresh_sessions=Math.max(1,Math.min(60,+x.value||10));ipoSave()});b2("ip7",x=>{S.min_base_on=x.checked;ipoSave()});b2("ip8",x=>{S.min_base=Math.max(3,Math.min(15,+x.value||8));ipoSave()});$("#ip9").onclick=()=>{ipoS=null;try{localStorage.removeItem("ipoS")}catch(e){}render()}}
 if($("#tt1")){const bind=(i,fn)=>{$("#"+i).onchange=e=>{fn(e.target);render()}};bind("tt1",x=>ttSrc=x.value);bind("tt2",x=>ttGr=x.value);bind("tt3",x=>ttRs=+x.value||0);bind("tt4",x=>ttSl=x.value);bind("tt5",x=>ttVx=+x.value||0);bind("tt6",x=>ttSg=x.checked);bind("tt7",x=>ttDay=x.checked)}
 document.querySelectorAll(".bdsel").forEach(s=>s.onchange=e=>{bd=e.target.value;render()});
 if($("#sao"))$("#sao").onchange=e=>{mst=e.target.value;render()};
@@ -246,6 +248,89 @@ return `<h2>A-Grade Setups <span class="mute" style="font-weight:400;font-size:1
 ${ctl}
 ${hold?empty("Market is in Stand Aside","The Thrust Gauge says to open no new trades today, so this list is hidden. Untick the Stand Aside box above to see it anyway."):`<div class="card"><h3>${agTab==="upcoming"?"Upcoming: base is forming, not triggered yet":"Active: base breakouts triggered"} · ${base.length}</h3>${base.length?`<div class="grid">${base.map(sc).join("")}</div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>
 ${agTab==="upcoming"?"":`<div class="card"><h3>Surge Breakout: triggered on the latest day · ${sur.length}</h3>${sur.length?`<div class="scroll"><table>${hd}<tbody>${mcRows(sur,0,"today")}</tbody></table></div>`:'<p class="mute" style="margin:0">None right now.</p>'}</div>`}`}`}
+/* Market breadth and sector rotation */
+function lineSvg(vals,dates){const W=560,H=170,p=28,n=vals.length;if(n<2)return"";const x=i=>p+i*(W-p-8)/(n-1),y=v=>8+(100-v)*(H-8-18)/100;
+const pts=vals.map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ");
+return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Share of stocks above their 50-day average"><g stroke="var(--line)" stroke-width="1">${[0,25,50,75,100].map(g=>`<line x1="${p}" x2="${W-8}" y1="${y(g)}" y2="${y(g)}" ${g===50?'stroke-dasharray="4 3" stroke="var(--mute)"':""}/>`).join("")}</g>
+<g fill="var(--mute)" font-size="10">${[0,50,100].map(g=>`<text x="2" y="${y(g)+3}">${g}%</text>`).join("")}<text x="${p}" y="${H-3}">${fD(dates[0])}</text><text x="${W-8}" y="${H-3}" text-anchor="end">${fD(dates[n-1])}</text></g>
+<polyline points="${pts}" fill="none" stroke="var(--acc2)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(n-1)}" cy="${y(vals[n-1])}" r="3.5" fill="var(--acc2)"/></svg>`}
+function breadth(){if(!BR)return "";const p=BR.pct50,rd={strong:["Broad strength","ok"],weak:["Broad weakness","dn"],mixed:["Mixed","" ]}[BR.read]||["Mixed",""];
+const keep={"3m":63,"6m":126,"12m":252}[brR]||126,vals=p.series.slice(-keep),dts=p.dates.slice(-keep);
+const sq={strong:"var(--good)",weak:"var(--bad)",mixed:"var(--warn)"};
+const d=p.now-p.prev;
+return `<section><h2>Market breadth <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">as of ${fD(BR.asof)}, ${BR.universe} liquid stocks, finished bars</span></h2><div class="card">
+<div class="stats" style="margin-bottom:10px"><div class="stat"><span class="mute">Above 50-day average</span><b>${f(p.now,1)}%</b><span class="${d>=0?"up":"dn"}">${d>=0?"+":""}${f(d,1)} pts vs prior session</span></div><div class="stat"><span class="mute">Read</span><b><span class="chip ${rd[1]}">${rd[0]}</span></b></div></div>
+<table><thead><tr><th>New highs and lows</th><th class="r">Highs</th><th class="r">Lows</th><th class="r">Net</th><th class="r">Prior net</th></tr></thead><tbody>${[["1M","1 month"],["6M","6 months"],["52W","52 weeks"]].map(([k,l])=>{const x=BR.hl[k];return `<tr><td>${l}</td><td class="r up">${x.hi}</td><td class="r dn">${x.lo}</td><td class="r ${x.net>=0?"up":"dn"}"><b>${x.net>0?"+":""}${x.net}</b></td><td class="r mute">${x.prev_net>0?"+":""}${x.prev_net}</td></tr>`}).join("")}</tbody></table>
+<div class="mute" style="font-size:12px;margin:10px 0 4px">Last ${BR.strip.length} sessions: green is broad strength (55%+ above the 50-day average and more 1-month highs than lows), red is broad weakness (40% or less and more lows than highs).</div>
+<div style="display:flex;gap:3px;flex-wrap:wrap">${BR.strip.map(s=>`<span title="${fD(s.d)}: ${f(s.pct,1)}% above 50-day average, net 1-month highs ${s.net}" style="width:18px;height:18px;border-radius:4px;background:${sq[s.read]}"></span>`).join("")}</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px"><b style="font-size:13px">Share above the 50-day average</b><span class="seg">${[["3m","3M"],["6m","6M"],["12m","12M"]].map(([k,l])=>`<button class="${brR===k?"on":""}" data-brr="${k}">${l}</button>`).join("")}</span></div>${lineSvg(vals,dts)}</div></section>`}
+function quad(x,y){return x>=100?(y>=100?"Leading":"Weakening"):(y>=100?"Improving":"Lagging")}
+function rotation(){if(!RT)return "";const G=RT[rrT]||[];if(!G.length)return "";
+const all=G.flatMap(g=>g.pts),W=520,H=400,pad=34;let mx=Math.max(1.5,...all.map(p=>Math.abs(p[0]-100)),...all.map(p=>Math.abs(p[1]-100)))*1.15;
+const X=v=>pad+(v-(100-mx))/(2*mx)*(W-2*pad),Y=v=>pad+(100+mx-v)/(2*mx)*(H-2*pad);
+const col=["#2f6fdb","#e2a21a","#8a3fa0","#1a9d6c","#e0475b","#0e9aa7","#7a5c2e"];
+const qs=`<rect x="${X(100)}" y="${pad}" width="${W-pad-X(100)}" height="${Y(100)-pad}" fill="rgba(26,157,108,.10)"/><rect x="${pad}" y="${pad}" width="${X(100)-pad}" height="${Y(100)-pad}" fill="rgba(47,111,219,.10)"/><rect x="${X(100)}" y="${Y(100)}" width="${W-pad-X(100)}" height="${H-pad-Y(100)}" fill="rgba(226,162,26,.12)"/><rect x="${pad}" y="${Y(100)}" width="${X(100)-pad}" height="${H-pad-Y(100)}" fill="rgba(224,71,91,.10)"/>`;
+const lab=`<g font-size="12" font-weight="700" fill="var(--mute)"><text x="${pad+6}" y="${pad+16}">Improving</text><text x="${W-pad-6}" y="${pad+16}" text-anchor="end">Leading</text><text x="${W-pad-6}" y="${H-pad-8}" text-anchor="end">Weakening</text><text x="${pad+6}" y="${H-pad-8}">Lagging</text></g>`;
+const lines=G.map((g,i)=>{const c=col[i%col.length],pt=g.pts,last=pt[pt.length-1];return `<polyline points="${pt.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="${c}" stroke-width="1.6" opacity=".7"/>${pt.slice(0,-1).map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2" fill="${c}" opacity=".6"/>`).join("")}<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="5.5" fill="${c}"><title>${esc(g.group)}: ratio ${last[0]}, momentum ${last[1]}</title></circle><text x="${X(last[0])+8}" y="${Y(last[1])+4}" font-size="11" font-weight="700" fill="var(--ink)">${esc(g.group.length>16?g.group.slice(0,15)+"…":g.group)}</text>`}).join("");
+return `<section><h2>Sector rotation <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">top ${G.length} groups against ${esc(RT.benchmark)}</span></h2><div class="card">
+<div style="display:flex;justify-content:flex-end;margin-bottom:4px"><span class="seg">${[["weekly","Weekly"],["daily","Daily"]].map(([k,l])=>`<button class="${rrT===k?"on":""}" data-rrt="${k}">${l}</button>`).join("")}</span></div>
+<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Sector rotation chart">${qs}<line x1="${X(100)}" x2="${X(100)}" y1="${pad}" y2="${H-pad}" stroke="var(--mute)" stroke-dasharray="4 3"/><line y1="${Y(100)}" y2="${Y(100)}" x1="${pad}" x2="${W-pad}" stroke="var(--mute)" stroke-dasharray="4 3"/>${lab}${lines}<text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="10" fill="var(--mute)">Relative strength (RS-Ratio) →</text><text transform="rotate(-90)" x="${-H/2}" y="11" text-anchor="middle" font-size="10" fill="var(--mute)">Momentum (RS-Momentum) →</text></svg>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${G.map((g,i)=>{const l=g.pts[g.pts.length-1];return `<span class="chip" style="border-left:4px solid ${col[i%col.length]}">#${g.rank} ${esc(g.group)} · ${quad(l[0],l[1])}</span>`}).join("")}</div>
+<p class="mute" style="font-size:12px;margin:8px 0 0">The dot is the latest ${rrT==="weekly"?"week":"session"}; the line is the last 6. Groups usually move clockwise: Improving, Leading, Weakening, Lagging. An approximation of a relative rotation graph, built from our own group indices; both axes are centred on 100.</p></div></section>`}
+/* IPO Watch: recent listings judged by base structure */
+let IPL=[],BR=null,RT=null,brR="6m",rrT="weekly";
+const IPS={"Trigger":"up","Setting up":"ok","Extended":"","No base":"","Too fresh":"","Broken":"dn"};
+const IPO_ORDER={"Trigger":0,"Setting up":1,"Extended":2,"No base":3,"Too fresh":4,"Broken":5};
+const fD=iso=>new Date(iso+"T00:00:00Z").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"2-digit",timeZone:"UTC"});
+let ipoS=null;
+function ipoSet(){if(!ipoS){const d=(IPO&&IPO.defaults)||{},base={fresh_on:d.fresh_on!==false,fresh_sessions:d.fresh_sessions||10,min_base_on:d.min_base_on!==false,min_base:d.min_base||8};let st={};try{st=JSON.parse(localStorage.getItem("ipoS")||"{}")}catch(e){}ipoS=Object.assign(base,st)}return ipoS}
+function ipoSave(){try{localStorage.setItem("ipoS",JSON.stringify(ipoS))}catch(e){}}
+function ipoStage(r,s){if(r.broken)return["Broken",null];if(s.fresh_on&&r.n<s.fresh_sessions)return["Too fresh",null];
+const b=r.base[String(s.min_base_on?Math.min(15,Math.max(3,s.min_base)):3)];
+if(!b)return[r.ext>20?"Extended":"No base",null];if(b.status==="trigger")return["Trigger",b];if(r.ext>20)return["Extended",b];return["Setting up",b]}
+function ipoCard(r){const b=r._b,trg=r._st==="Trigger";
+return sc({symbol:r.sym,tf:"1d",status:trg?"trigger":"setting_up",close:r.c,pct:r.chg,trigger:b.tr,stop:b.st,risk:b.risk,t2:b.t2,t3:b.t3,dist:Math.max(0,b.to),compressed:b.comp,quiet:b.quiet,vol_break:trg,vol_x:r.vx,rs:null,gstatus:"",group:r.grp||"New listing",width:b.w,bars:b.L,pressure:b.pr})}
+function ipoTab(emb){if(!IPO||!IPO.rows)return `<div class="card"><p class="mute" style="margin:0">IPO data is not published yet. It appears after the next full scan.</p></div>`;
+const S=ipoSet(),all=IPO.rows.map(r=>{const[st,b]=ipoStage(r,S);return Object.assign({},r,{_st:st,_b:b})});
+let L=all.filter(r=>hit({symbol:r.sym,group:r.grp}));
+if(ipSt!=="all")L=L.filter(r=>r._st===ipSt);
+if(ipThin)L=L.filter(r=>!r.thin);
+if(ipAbove)L=L.filter(r=>r.above_h1);
+const kv=r=>ipKey==="stage"?IPO_ORDER[r._st]*1000+(r._b?r._b.risk:99):ipKey==="listed"?r.listed:ipKey==="w"?(r._b?r._b.w:null):ipKey==="risk"?(r._b?r._b.risk:null):r[ipKey];
+L.sort((a,b)=>{const x=kv(a),y=kv(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return(typeof x==="string"?x.localeCompare(y):x-y)*ipDir});
+IPL=L;
+const cnt=s=>all.filter(r=>r._st===s&&(!ipThin||!r.thin)).length;
+const arr=k=>ipKey===k?(ipDir>0?" ▲":" ▼"):"";
+const th=(k,l,r)=>`<th class="${r?"r":""}" data-ipk="${k}" style="cursor:pointer">${l}${arr(k)}</th>`;
+const sel=(id,opts,v)=>`<select id="${id}">${opts.map(o=>`<option value="${o[0]}" ${String(v)===String(o[0])?"selected":""}>${o[1]}</option>`).join("")}</select>`;
+const pc=(v,d=1)=>v==null?"-":(v>0?"+":"")+f(v,d)+"%";
+const setups=L.filter(r=>r._st==="Trigger"||r._st==="Setting up");
+const rows=L.map((r,i)=>{const b=r._b;return `<tr data-ip="${i}" style="cursor:pointer"><td><b>${esc(r.sym)}</b>${r.grp?`<div class="mute" style="font-size:11px">${esc(r.grp)}</div>`:""}</td>
+<td><span class="chip ${IPS[r._st]||""}">${esc(r._st)}</span>${b?` <span class="chip ${b.comp?"ok":""}">${b.comp?"Compressed":"Loose"}</span>${b.quiet?' <span class="chip hot">Quiet Volume</span>':""}`:""}</td>
+<td>${fD(r.listed)}<div class="mute" style="font-size:11px">${r.n} sessions</div></td>
+<td class="r">${f(r.o1,2)}<div class="mute" style="font-size:11px">day 1 ${pc(r.gain1)}</div></td>
+<td class="r">${f(r.c,2)}<div class="${cls(r.chg)}" style="font-size:11px">${pc(r.chg)}</div></td>
+<td class="r ${cls(r.since)}">${pc(r.since)}<div class="mute" style="font-size:11px">Nifty ${pc(r.nifty)}</div></td>
+<td class="r">${pc(r.dd)}<div class="mute" style="font-size:11px">${r.above_h1?"above":"below"} day-1 high</div></td>
+<td class="r">${b?f(b.w,1)+"% · "+b.L+" bars":"-"}</td><td class="r">${r.vx==null?"-":f(r.vx,1)+"×"}</td>
+<td class="r">${b?`<span class="mute">${r._st==="Trigger"?"Entry":"Trigger"}</span> ${f(b.tr,2)}<br><span class="mute">Stop</span> ${f(b.st,2)} · ${f(b.risk,1)}%`:"-"}</td>
+<td>${r.lock?`<span class="chip ${r.lock.days<0?"dn":""}" title="${esc(r.lock.name)}, about ${fD(r.lock.date)} (typical milestone; check the prospectus)">${r.lock.days<0?"Unlocked "+(-r.lock.days)+"d ago":esc(r.lock.name.split(" ").slice(0,2).join(" "))+" in "+r.lock.days+"d"}</span>`:'<span class="mute">-</span>'}</td>
+<td class="r">${f(r.val,1)} cr${r.thin?' <span class="chip">Thin</span>':""}</td></tr>`}).join("");
+const nIn=(id,v,min,max)=>`<input id="${id}" type="number" min="${min}" max="${max}" value="${v}" style="width:60px">`;
+return `<h2 style="font-size:15px">IPO Watch <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">stocks listed in the last 3 months, judged by base structure</span></h2>
+<div class="card"><p style="font-size:13px;margin:0 0 6px">The main scans skip new listings for lack of history, so they get their own view. A <b>base</b> is a stretch of sessions (starting after the first 3 listing days) whose high-to-low box is at most 10% wide: <b>Compressed</b> up to 6%, otherwise <b>Loose</b>. <b>Setting up</b>: a base sits below its high; the trigger is the base high and the stop the base low. <b>Trigger</b>: the latest close is above the base high on at least 1.5× volume; the stop is that day's low. <b>Extended</b>: 20% above its 21-day average. <b>Broken</b>: below the listing-day low. Pressure (0 to 4) counts: compressed, quiet volume, near its high, above the listing-day high.</p>
+<p class="mute" style="font-size:12px;margin:0">Gains are measured from the listing-day open because issue prices are not in any free data. Unlock dates are typical milestones counted from the listing date (30 and 90 days for anchor investors); check the prospectus. These rules are my own and have not been backtested. Educational only.</p></div>
+<div class="card"><h3>Settings <span class="mute" style="font-weight:400;font-size:12px">saved in this browser</span></h3>
+<div class="bar" style="margin:0"><label><input type="checkbox" id="ip5" ${S.fresh_on?"checked":""}>Skip too-fresh listings: fewer than ${nIn("ip6",S.fresh_sessions,1,60)} sessions</label>
+<label><input type="checkbox" id="ip7" ${S.min_base_on?"checked":""}>Require a minimum base of ${nIn("ip8",S.min_base,3,15)} sessions</label>
+<button class="ib" id="ip9">Reset to defaults</button></div>
+<p class="mute" style="font-size:12px;margin:6px 0 0">Turn a box off to ignore that rule (the minimum base then falls back to 3 sessions). Changes apply at once.</p></div>
+<div class="bar"><span class="chip up">Trigger ${cnt("Trigger")}</span><span class="chip ok">Setting up ${cnt("Setting up")}</span><span class="chip">Extended ${cnt("Extended")}</span><span class="chip">No base ${cnt("No base")}</span><span class="chip">Too fresh ${cnt("Too fresh")}</span><span class="chip dn">Broken ${cnt("Broken")}</span>
+<label>Stage ${sel("ip1",[["all","All"],["Trigger","Trigger"],["Setting up","Setting up"],["Extended","Extended"],["No base","No base"],["Too fresh","Too fresh"],["Broken","Broken"]],ipSt)}</label>
+<label><input type="checkbox" id="ip3" ${ipThin?"checked":""}>Hide thinly traded</label>
+<label><input type="checkbox" id="ip4" ${ipAbove?"checked":""}>Above listing-day high</label></div>
+${setups.length?`<div class="card"><h3>Triggers and setting up · ${setups.length}</h3><div class="grid">${setups.map(ipoCard).join("")}</div></div>`:""}
+<div class="card"><h3>${L.length} of ${all.length} listings <span class="mute" style="font-weight:400;font-size:12px">updated ${esc(IPO.generated||"")}</span></h3>${L.length?`<div class="scroll"><table><thead><tr>${th("sym","Symbol")}${th("stage","Stage")}${th("listed","Listed")}${th("gain1","List open",1)}<th class="r">Now</th>${th("since","Since day 1",1)}${th("dd","From high",1)}${th("w","Base",1)}${th("vx","Volume",1)}<th class="r">Plan</th><th>Next unlock</th>${th("val","Traded value",1)}</tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="mute" style="margin:0">Nothing matches these filters.</p>'}</div>`}
 /* Today's Triggers: everything that triggered, from every scanner, in one sortable list */
 const TFN={"1d":"Daily","1w":"Weekly","2h":"2 hour","15m":"15 min"};
 function today(){const sa=D.market.stance==="Stand Aside",gst=(D.strength&&D.strength.gstatus)||{};
@@ -291,7 +376,9 @@ const rows=[...L].sort((a,b)=>b.b<a.b?-1:b.b>a.b?1:(a.s<b.s?-1:1)).slice(0,60).m
 return `<div class="card"><h3>Captured signals · ${L.length}</h3><p class="mute" style="margin:0 0 8px;font-size:12.5px">Each signal is saved the moment the scan sees it and stays here. Entry is the trigger close, stop the day low. Finished trades only (stopped, or 20 days passed, or 3x reached).</p>
 <div class="scroll"><table><thead><tr><th>Target</th><th class="r">Finished</th><th class="r">Win %</th><th class="r">Average, after costs</th></tr></thead><tbody><tr><td><b>2x the stop size</b></td>${st("r2")}</tr><tr><td><b>3x the stop size</b></td>${st("r3")}</tr></tbody></table></div>
 <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Symbol</th><th>Caught</th><th class="r">Entry</th><th class="r">Stop</th><th class="r">Risk</th><th>At close</th><th>Status</th><th class="r">Result (2x plan) or now</th></tr></thead><tbody>${rows}</tbody></table></div></div>`}
-function technical(){if(!MC)return `<h2>Technical Basis</h2>`+empty("Not available yet","Run the Scan and publish workflow once to create the Surge Breakout list.");
+const rdSw=()=>`<div class="bar"><span class="seg">${[["surge","Surge Breakout"],["ipo","IPO Watch"]].map(([k,l])=>`<button class="${rdView===k?"on":""}" data-rdv="${k}">${l}</button>`).join("")}</span></div>`;
+function technical(){if(rdView==="ipo")return `<h2>Breakout Radar</h2>`+rdSw()+ipoTab(true);return `<h2>Breakout Radar</h2>`+rdSw()+technicalSurge()}
+function technicalSurge(){if(!MC)return empty("Not available yet","Run the Scan and publish workflow once to create the Surge Breakout list.");
 const T=MC.today||[],R=MC.recent||[];
 const Tf=T.map((r,i)=>Object.assign({},r,{_i:i})).filter(r=>bdOk(r)&&(tdSl==="any"||r.risk<+tdSl)&&(!tdRsOn||(r.rs!=null&&r.rs>tdRs)));
 const opt2=(v,t,c)=>`<option value="${v}"${c===v?" selected":""}>${t}</option>`;
@@ -304,7 +391,7 @@ const flt=`<div class="bar" style="flex-wrap:wrap;gap:8px"><select id="mcsl">${o
 const head=(x)=>`<thead><tr><th>Symbol</th><th>Group</th><th class="r" title="Strength rating 1-99">RS</th><th class="r">Entry (close)</th><th class="r">Stop (day low)</th><th class="r">Risk</th>${x}</tr></thead>`;
 const lv='<th class="r">Target 2x</th><th class="r">Target 3x</th><th class="r" title="Today volume against the 20-day average">Volume</th><th class="r" title="Shares outstanding times close, in crore rupees">Mkt cap ₹ cr</th>';
 const mk=MC.nifty_known===false?'<span class="chip">Nifty check unavailable</span>':MC.nifty_above?'<span class="chip ok">Nifty 50 above its 50-day average</span>':'<span class="chip dn">Nifty 50 below its 50-day average: no signals</span>';
-return `<h2>Technical Basis <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">chart-rule screens, separate from the base-breakout scan</span></h2>
+return `<h2 style="font-size:15px">Surge Breakout <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">chart-rule screens, separate from the base-breakout scan</span></h2>
 <div class="bar"><div class="seg"><button class="on">Surge Breakout · swing</button></div>${mk}<span class="chip ${D.market.stance==="Stand Aside"?"dn":"ok"}">Market stance: ${esc(D.market.stance)}</span>${mstSel()}<span class="mute" style="font-size:12px">${esc(MC.generated||"")} · ${MC.universe} stocks scanned</span></div>
 <div class="card"><h3>The rules (all eight must pass on the daily bar)</h3><ol style="margin:6px 0 8px 18px;line-height:1.7">${MC.rules.map(r=>`<li>${esc(r.text)}</li>`).join("")}</ol>
 <p class="mute" style="font-size:12.5px;margin:0 0 6px">Market cap is shares outstanding times the close. A stock whose share count could not be found yet skips that one rule until it is looked up (${MC.caps_known||0} share counts known so far).</p>
@@ -388,6 +475,9 @@ if(t.dataset.mcm){mcMode=t.dataset.mcm;return render()}if(t.dataset.mcx){mcExit=
 const cp=t.closest("[data-mcc]");if(cp){const r=(MC.captured||[]).find(z=>z.id===cp.dataset.mcc);if(r)return openChart({sym:r.s,tf:"1d",e:r.e,st:r.st,tr:r.e,t2:r.t2,t3:r.t3,rk:r.rk,cl:r.e,gr:r.g,rs:r.rs,x:findStock(r.s)[0]})}
 const mr=t.closest("[data-mc]");if(mr){const r=(MC.today||[]).concat(MC.recent||[],MC.one_off||[])[+mr.dataset.mc];if(r)return openChart({sym:r.symbol,tf:"1d",e:r.close,st:r.stop,tr:r.close,t2:r.t2,t3:r.t3,rk:r.risk,cl:r.close,gr:r.group,rs:r.rs,x:findStock(r.symbol)[0]})}
 const th=t.closest("[data-ttk]");if(th){const k=th.dataset.ttk;if(ttKey===k)ttDir=-ttDir;else{ttKey=k;ttDir=(k==="sym"||k==="src"||k==="grp"||k==="risk")?1:-1}return render()}
+const rv=t.closest("[data-rdv]");if(rv){rdView=rv.dataset.rdv;if(rdView==="ipo"&&!IPO)load();return render()}const bb=t.closest("[data-brr]");if(bb){brR=bb.dataset.brr;return render()}const rb=t.closest("[data-rrt]");if(rb){rrT=rb.dataset.rrt;return render()}
+const ik=t.closest("[data-ipk]");if(ik){const k=ik.dataset.ipk;if(ipKey===k)ipDir=-ipDir;else{ipKey=k;ipDir=(k==="sym"||k==="stage"||k==="risk"||k==="w")?1:-1}return render()}
+const ir=t.closest("[data-ip]");if(ir){const r=(IPL||[])[+ir.dataset.ip];if(r){const b=r._b;return openChart({sym:r.sym,tf:"1d",e:b?b.tr:r.c,st:b?b.st:"",tr:b?b.tr:"",t2:b?b.t2:"",t3:b?b.t3:"",rk:b?b.risk:"",cl:r.c,gr:r.grp||"",rs:null,x:null})}}
 const tr0=t.closest("[data-tt]");if(tr0){const r=TT[+tr0.dataset.tt];if(r)return openChart(r.o)}
 if(t.dataset.ag){agTab=t.dataset.ag;return render()}if(t.dataset.lv){labView=t.dataset.lv;return render()}if(t.dataset.ltf){ledTf=t.dataset.ltf;return render()}if(t.dataset.lab){labTf=t.dataset.lab;return render()}if(t.dataset.view){view=t.dataset.view;return render()}if(t.dataset.tf){tf=t.dataset.tf;return render()}if(t.dataset.tv){tv=t.dataset.tv;return render()}if(t.dataset.sub){sub=t.dataset.sub;return render()}
 if(t.dataset.p){e.stopPropagation();pins.has(t.dataset.p)?pins.delete(t.dataset.p):pins.add(t.dataset.p);save();return render()}
@@ -400,7 +490,7 @@ const r=t.closest("[data-chart]");if(r){const [x,g]=findStock(r.dataset.chart);o
 const J=u=>fetch(u+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
 let busy=false;
 async function load(manual){if(busy)return;busy=true;const b=$("#rf");if(manual)b.textContent="Refreshing…";
-const d=await J("data/data.json"),i=await J("data/intraday.json");if(!BTD||manual)BTD=await J("data/backtest.json");MC=await J("data/momentum.json");if(!MB||manual)MB=await J("data/momentum_bt.json");if(tab==="lab"||manual||!LEDG.length){const a=await J("data/ledger.json"),b=await J("data/ledger_intraday.json");LEDG=[...(a||[]),...(b||[])]}busy=false;
+const d=await J("data/data.json"),i=await J("data/intraday.json");if(!BTD||manual)BTD=await J("data/backtest.json");MC=await J("data/momentum.json");if((tab==="technical"&&rdView==="ipo")||manual||!IPO)IPO=await J("data/ipo.json");BR=await J("data/breadth.json");RT=await J("data/rotation.json");if(!MB||manual)MB=await J("data/momentum_bt.json");if(tab==="lab"||manual||!LEDG.length){const a=await J("data/ledger.json"),b=await J("data/ledger_intraday.json");LEDG=[...(a||[]),...(b||[])]}busy=false;
 if(!d){if(!D)$("#app").innerHTML=empty("Data not available yet","Run the Scan and publish workflow once, then refresh.");b.textContent="Refresh now";return}
 const changed=!D||d.status.generated!==D.status.generated||(i&&(!I||i.generated!==I.generated))||(MC&&MC.generated!==seenMc);
 seenMc=MC&&MC.generated;D=d;I=i;lastCheck=Date.now();
