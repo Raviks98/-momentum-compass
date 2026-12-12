@@ -224,7 +224,7 @@ function render(){$("#nav").innerHTML=tabs.map(t=>`<button class="${tab===t[0]?"
 if(!D)return;index();const y=scrollY;$("#app").innerHTML={overview,themes,compressed,setups,technical,agrade,today,ipo:ipoTab,leaders,lab,planner}[tab]();scrollTo(0,y);
 if($("#so")){$("#so").value=sort;$("#so").onchange=e=>{sort=e.target.value;render()}}if($("#po"))$("#po").onchange=e=>{pinOnly=e.target.checked;render()};if($("#vo"))$("#vo").onchange=e=>{volOnly=e.target.checked;render()};if($("#qo"))$("#qo").onchange=e=>{quietOnly=e.target.checked;render()};if($("#rso"))$("#rso").onchange=e=>{rsOnly=e.target.checked;render()};if($("#sgo"))$("#sgo").onchange=e=>{surgeOnly=e.target.checked;render()};
 if($("#ag1")){$("#ag1").onchange=e=>{agRs=e.target.checked;render()};$("#ag2").onchange=e=>{agSg=e.target.checked;render()};$("#ag3").onchange=e=>{agSa=e.target.checked;render()}}
-if($("#ip1")){const b2=(i,fn)=>{$("#"+i).onchange=e=>{fn(e.target);render()}};b2("ip1",x=>ipSt=x.value);b2("ip3",x=>ipThin=x.checked);b2("ip4",x=>ipAbove=x.checked);const S=ipoSet();b2("ip5",x=>{S.fresh_on=x.checked;ipoSave()});b2("ip6",x=>{S.fresh_sessions=Math.max(1,Math.min(60,+x.value||10));ipoSave()});b2("ip7",x=>{S.min_base_on=x.checked;ipoSave()});b2("ip8",x=>{S.min_base=Math.max(3,Math.min(15,+x.value||8));ipoSave()});$("#ip9").onclick=()=>{ipoS=null;try{localStorage.removeItem("ipoS")}catch(e){}render()}}
+if($("#ip1")){const b2=(i,fn)=>{$("#"+i).onchange=e=>{fn(e.target);render()}};b2("ip1",x=>ipSt=x.value);b2("ip3",x=>ipThin=x.checked);b2("ip4",x=>ipAbove=x.checked);const S=ipoSet();b2("ip5",x=>{S.fresh_on=x.checked;ipoSave()});b2("ip6",x=>{S.fresh_sessions=Math.max(1,Math.min(60,+x.value||10));ipoSave()});b2("ip7",x=>{S.min_base_on=x.checked;ipoSave()});b2("ip8",x=>{S.min_base=Math.max(3,Math.min(15,+x.value||8));ipoSave()});const nv=(v,a,b,d)=>Math.max(a,Math.min(b,+v||d));b2("ipa",x=>{S.fast=nv(x.value,3,50,9);ipoSave()});b2("ipb",x=>{S.slow=nv(x.value,3,50,21);ipoSave()});b2("ipc",x=>{S.trend_on=x.checked;ipoSave()});b2("ipd",x=>{S.cross_on=x.checked;ipoSave()});b2("ipe",x=>{S.ext_on=x.checked;ipoSave()});b2("ipf",x=>{S.ext_pct=nv(x.value,1,100,20);ipoSave()});b2("ipg",x=>{S.strong_on=x.checked;ipoSave()});b2("iph",x=>{S.strong_pct=nv(x.value,1,100,30);ipoSave()});b2("ipi",x=>{S.dist_on=x.checked;ipoSave()});b2("ipj",x=>{S.dist_pct=nv(x.value,0.5,10,3);ipoSave()});$("#ip9").onclick=()=>{ipoS=null;try{localStorage.removeItem("ipoS")}catch(e){}render()}}
 if($("#tt1")){const bind=(i,fn)=>{$("#"+i).onchange=e=>{fn(e.target);render()}};bind("tt1",x=>ttSrc=x.value);bind("tt2",x=>ttGr=x.value);bind("tt3",x=>ttRs=+x.value||0);bind("tt4",x=>ttSl=x.value);bind("tt5",x=>ttVx=+x.value||0);bind("tt6",x=>ttSg=x.checked);bind("tt7",x=>ttDay=x.checked)}
 document.querySelectorAll(".bdsel").forEach(s=>s.onchange=e=>{bd=e.target.value;render()});
 if($("#sao"))$("#sao").onchange=e=>{mst=e.target.value;render()};
@@ -279,15 +279,21 @@ return `<section><h2>Sector rotation <span class="mute" style="font-weight:400;f
 <p class="mute" style="font-size:12px;margin:8px 0 0">The dot is the latest ${rrT==="weekly"?"week":"session"}; the line is the last 6. Groups usually move clockwise: Improving, Leading, Weakening, Lagging. An approximation of a relative rotation graph, built from our own group indices; both axes are centred on 100.</p></div></section>`}
 /* IPO Watch: recent listings judged by base structure */
 let IPL=[],BR=null,RT=null,brR="6m",rrT="weekly";
-const IPS={"Trigger":"up","Setting up":"ok","Extended":"","No base":"","Too fresh":"","Broken":"dn"};
-const IPO_ORDER={"Trigger":0,"Setting up":1,"Extended":2,"No base":3,"Too fresh":4,"Broken":5};
+const IPS={"Trigger":"up","Setting up":"ok","Forming":"","Extended":"","Weak trend":"","No base":"","Too fresh":"","Broken":"dn"};
+const IPO_ORDER={"Trigger":0,"Setting up":1,"Forming":2,"Extended":3,"Weak trend":4,"No base":5,"Too fresh":6,"Broken":7};
 const fD=iso=>new Date(iso+"T00:00:00Z").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"2-digit",timeZone:"UTC"});
 let ipoS=null;
-function ipoSet(){if(!ipoS){const d=(IPO&&IPO.defaults)||{},base={fresh_on:d.fresh_on!==false,fresh_sessions:d.fresh_sessions||10,min_base_on:d.min_base_on!==false,min_base:d.min_base||8};let st={};try{st=JSON.parse(localStorage.getItem("ipoS")||"{}")}catch(e){}ipoS=Object.assign(base,st)}return ipoS}
+function ipoSet(){if(!ipoS){const d=(IPO&&IPO.defaults)||{},num=(v,x)=>v==null?x:v,base={fresh_on:d.fresh_on!==false,fresh_sessions:num(d.fresh_sessions,10),min_base_on:d.min_base_on!==false,min_base:num(d.min_base,8),fast:num(d.fast,9),slow:num(d.slow,21),trend_on:d.trend_on!==false,cross_on:!!d.cross_on,ext_on:d.ext_on!==false,ext_pct:num(d.ext_pct,20),strong_on:d.strong_on!==false,strong_pct:num(d.strong_pct,30),dist_on:d.dist_on!==false,dist_pct:num(d.dist_pct,3)};let st={};try{st=JSON.parse(localStorage.getItem("ipoS")||"{}")}catch(e){}ipoS=Object.assign(base,st)}return ipoS}
 function ipoSave(){try{localStorage.setItem("ipoS",JSON.stringify(ipoS))}catch(e){}}
 function ipoStage(r,s){if(r.broken)return["Broken",null];if(s.fresh_on&&r.n<s.fresh_sessions)return["Too fresh",null];
+const fa=String(Math.min(50,Math.max(3,Math.round(s.fast)))),sl=String(Math.min(50,Math.max(3,Math.round(s.slow))));
+const E=r.ema||{},ext=E[sl]?(r.c/E[sl]-1)*100:0,extended=s.ext_on&&ext>s.ext_pct;
 const b=r.base[String(s.min_base_on?Math.min(15,Math.max(3,s.min_base)):3)];
-if(!b)return[r.ext>20?"Extended":"No base",null];if(b.status==="trigger")return["Trigger",b];if(r.ext>20)return["Extended",b];return["Setting up",b]}
+if(!b)return[extended?"Extended":"No base",null];
+const trend=(!s.trend_on||!E[fa]||r.c>E[fa])&&(!s.cross_on||!E[fa]||E[fa]>E[sl]);
+if(!trend)return["Weak trend",b];if(extended)return["Extended",b];
+if(b.status==="trigger"){if(s.strong_on&&r.cl!=null&&r.cl<1-s.strong_pct/100)return["Forming",b];return["Trigger",b]}
+if(s.dist_on&&b.to>s.dist_pct)return["Forming",b];return["Setting up",b]}
 function ipoCard(r){const b=r._b,trg=r._st==="Trigger";
 return sc({symbol:r.sym,tf:"1d",status:trg?"trigger":"setting_up",close:r.c,pct:r.chg,trigger:b.tr,stop:b.st,risk:b.risk,t2:b.t2,t3:b.t3,dist:Math.max(0,b.to),compressed:b.comp,quiet:b.quiet,vol_break:trg,vol_x:r.vx,rs:null,gstatus:"",group:r.grp||"New listing",width:b.w,bars:b.L,pressure:b.pr})}
 function ipoTab(emb){if(!IPO||!IPO.rows)return `<div class="card"><p class="mute" style="margin:0">IPO data is not published yet. It appears after the next full scan.</p></div>`;
@@ -316,17 +322,24 @@ const rows=L.map((r,i)=>{const b=r._b;return `<tr data-ip="${i}" style="cursor:p
 <td class="r">${b?`<span class="mute">${r._st==="Trigger"?"Entry":"Trigger"}</span> ${f(b.tr,2)}<br><span class="mute">Stop</span> ${f(b.st,2)} · ${f(b.risk,1)}%`:"-"}</td>
 <td>${r.lock?`<span class="chip ${r.lock.days<0?"dn":""}" title="${esc(r.lock.name)}, about ${fD(r.lock.date)} (typical milestone; check the prospectus)">${r.lock.days<0?"Unlocked "+(-r.lock.days)+"d ago":esc(r.lock.name.split(" ").slice(0,2).join(" "))+" in "+r.lock.days+"d"}</span>`:'<span class="mute">-</span>'}</td>
 <td class="r">${f(r.val,1)} cr${r.thin?' <span class="chip">Thin</span>':""}</td></tr>`}).join("");
-const nIn=(id,v,min,max)=>`<input id="${id}" type="number" min="${min}" max="${max}" value="${v}" style="width:60px">`;
+const nIn=(id,v,min,max)=>`<input id="${id}" type="number" min="${min}" max="${max}" step="${max<=10?0.5:1}" value="${v}" style="width:64px">`;
 return `<h2 style="font-size:15px">IPO Watch <span class="mute" style="font-weight:400;font-size:12px;text-transform:none">stocks listed in the last 3 months, judged by base structure</span></h2>
-<div class="card"><p style="font-size:13px;margin:0 0 6px">The main scans skip new listings for lack of history, so they get their own view. A <b>base</b> is a stretch of sessions (starting after the first 3 listing days) whose high-to-low box is at most 10% wide: <b>Compressed</b> up to 6%, otherwise <b>Loose</b>. <b>Setting up</b>: a base sits below its high; the trigger is the base high and the stop the base low. <b>Trigger</b>: the latest close is above the base high on at least 1.5× volume; the stop is that day's low. <b>Extended</b>: 20% above its 21-day average. <b>Broken</b>: below the listing-day low. Pressure (0 to 4) counts: compressed, quiet volume, near its high, above the listing-day high.</p>
+<div class="card"><p style="font-size:13px;margin:0 0 6px">The main scans skip new listings for lack of history, so they get their own view. A <b>base</b> is a stretch of sessions (starting after the first 3 listing days) whose high-to-low box is at most 10% wide: <b>Compressed</b> up to 6%, otherwise <b>Loose</b>. <b>Setting up</b>: a base sits just below its high (within 3% by default); the trigger is the base high and the stop the base low. <b>Forming</b>: a base exists but is further away, or broke out on a weak close. <b>Trigger</b>: the latest close is above the base high on at least 1.5× volume with a strong close; the stop is that day's low. <b>Weak trend</b>: the close is not above the fast average. <b>Extended</b>: well above the slow average. <b>Broken</b>: below the listing-day low. Pressure (0 to 4) counts: compressed, quiet volume, near its high, above the listing-day high.</p>
 <p class="mute" style="font-size:12px;margin:0">Gains are measured from the listing-day open because issue prices are not in any free data. Unlock dates are typical milestones counted from the listing date (30 and 90 days for anchor investors); check the prospectus. These rules are my own and have not been backtested. Educational only.</p></div>
-<div class="card"><h3>Settings <span class="mute" style="font-weight:400;font-size:12px">saved in this browser</span></h3>
-<div class="bar" style="margin:0"><label><input type="checkbox" id="ip5" ${S.fresh_on?"checked":""}>Skip too-fresh listings: fewer than ${nIn("ip6",S.fresh_sessions,1,60)} sessions</label>
-<label><input type="checkbox" id="ip7" ${S.min_base_on?"checked":""}>Require a minimum base of ${nIn("ip8",S.min_base,3,15)} sessions</label>
-<button class="ib" id="ip9">Reset to defaults</button></div>
-<p class="mute" style="font-size:12px;margin:6px 0 0">Turn a box off to ignore that rule (the minimum base then falls back to 3 sessions). Changes apply at once.</p></div>
-<div class="bar"><span class="chip up">Trigger ${cnt("Trigger")}</span><span class="chip ok">Setting up ${cnt("Setting up")}</span><span class="chip">Extended ${cnt("Extended")}</span><span class="chip">No base ${cnt("No base")}</span><span class="chip">Too fresh ${cnt("Too fresh")}</span><span class="chip dn">Broken ${cnt("Broken")}</span>
-<label>Stage ${sel("ip1",[["all","All"],["Trigger","Trigger"],["Setting up","Setting up"],["Extended","Extended"],["No base","No base"],["Too fresh","Too fresh"],["Broken","Broken"]],ipSt)}</label>
+<div class="card"><h3>Settings <span class="mute" style="font-weight:400;font-size:12px">saved in this browser, applied at once</span></h3>
+<div style="display:grid;gap:8px;font-size:13.5px">
+<label><input type="checkbox" id="ip5" ${S.fresh_on?"checked":""}> Skip too-fresh listings: fewer than ${nIn("ip6",S.fresh_sessions,1,60)} sessions</label>
+<label><input type="checkbox" id="ip7" ${S.min_base_on?"checked":""}> Require a minimum base of ${nIn("ip8",S.min_base,3,15)} sessions</label>
+<div>Averages: fast ${nIn("ipa",S.fast,3,50)}-day, slow ${nIn("ipb",S.slow,3,50)}-day</div>
+<label><input type="checkbox" id="ipc" ${S.trend_on?"checked":""}> Trend: close above the fast average</label>
+<label><input type="checkbox" id="ipd" ${S.cross_on?"checked":""}> Also require the fast average above the slow average</label>
+<label><input type="checkbox" id="ipe" ${S.ext_on?"checked":""}> Mark Extended when more than ${nIn("ipf",S.ext_pct,1,100)}% above the slow average</label>
+<label><input type="checkbox" id="ipg" ${S.strong_on?"checked":""}> Trigger needs a strong close: in the top ${nIn("iph",S.strong_pct,1,100)}% of the day's range</label>
+<label><input type="checkbox" id="ipi" ${S.dist_on?"checked":""}> Setting up only within ${nIn("ipj",S.dist_pct,0.5,10)}% of the trigger (further away shows as Forming)</label>
+<div><button class="ib" id="ip9">Reset to defaults</button></div></div>
+<p class="mute" style="font-size:12px;margin:8px 0 0">Turn a box off to ignore that rule. With the minimum base off, bases of 3 sessions or more count.</p></div>
+<div class="bar"><span class="chip up">Trigger ${cnt("Trigger")}</span><span class="chip ok">Setting up ${cnt("Setting up")}</span><span class="chip">Forming ${cnt("Forming")}</span><span class="chip">Extended ${cnt("Extended")}</span><span class="chip">Weak trend ${cnt("Weak trend")}</span><span class="chip">No base ${cnt("No base")}</span><span class="chip">Too fresh ${cnt("Too fresh")}</span><span class="chip dn">Broken ${cnt("Broken")}</span>
+<label>Stage ${sel("ip1",[["all","All"],["Trigger","Trigger"],["Setting up","Setting up"],["Forming","Forming"],["Extended","Extended"],["Weak trend","Weak trend"],["No base","No base"],["Too fresh","Too fresh"],["Broken","Broken"]],ipSt)}</label>
 <label><input type="checkbox" id="ip3" ${ipThin?"checked":""}>Hide thinly traded</label>
 <label><input type="checkbox" id="ip4" ${ipAbove?"checked":""}>Above listing-day high</label></div>
 ${setups.length?`<div class="card"><h3>Triggers and setting up · ${setups.length}</h3><div class="grid">${setups.map(ipoCard).join("")}</div></div>`:""}
