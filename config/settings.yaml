@@ -56,3 +56,21 @@ ipo:
   strong_pct: 30.0
   dist_on: true
   dist_pct: 3.0
+patterns:
+  blue_pct: 5.0
+  blue_window: 252
+  flat_min_weeks: 5
+  flat_max_weeks: 20
+  flat_depth: 15.0
+  flat_near: 6.0
+  flat_prior_gain: 20.0
+  quiet_pct: 1.5
+  flag_gain: 90.0
+  flag_max_pullback: 25.0
+  vcp_swing: 4.0
+  vcp_min: 3
+  vcp_last_max: 10.0
+  vcp_near: 8.0
+  multi_years: 3
+  multi_min_age: 1.5
+  multi_near: 4.0
