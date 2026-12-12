@@ -48,3 +48,13 @@ ipo:
   min_base: 8
   fresh_on: true
   min_base_on: true
+  fast: 9
+  slow: 21
+  trend_on: true
+  cross_on: false
+  ext_on: true
+  ext_pct: 20.0
+  strong_on: true
+  strong_pct: 30.0
+  dist_on: true
+  dist_pct: 3.0
