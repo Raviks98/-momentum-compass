@@ -12,6 +12,8 @@ tf:
 leadership:
   min_value_cr: 2
   closed_bars_only: true
+  # "fine" keeps Yahoo industry names (about 60-100 sectors); "broad" folds everything into NSE's 21 sectors
+  sector_detail: fine
   rs_min: 94
   within_pct: 15
   near_high_pct: 10
