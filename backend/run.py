@@ -646,6 +646,14 @@ def main():
     except Exception as ex:
         print("patterns skipped:", ex)
     try:
+        import sectors
+        sec = sectors.build(frames, liquid, grp, strength["rs"], setups.get("1d"), (locals().get("pr") or {}).get("rows"))
+        sec["generated"] = now.strftime("%d %b %Y, %H:%M IST")
+        dump("sectors.json", sec)
+        print("sectors:", len(sec["groups"]), "groups,", sum(len(v) for v in sec["groups"].values()), "stocks")
+    except Exception as ex:
+        print("sectors skipped:", ex)
+    try:
         want = chart_symbols(setups, fronts, board, locals().get("mc")) | ipo_want | pat_want
         frames_c = {**ipof, **frames}
         cpath = OUT / "charts_1d.json"
