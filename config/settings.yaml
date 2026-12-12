@@ -25,13 +25,11 @@ leadership:
 gauge: [[3.0, Full Size, 1.0], [1.5, Reduced, 0.5], [0.8, Defensive, 0.25]]
 backtest:
   period: 10y
-  cost_pct: 0.25
   horizon: {1d: 60, 1w: 26}
   start: {1d: 260, 1w: 150}
   split: 0.6
 ledger:
   horizon: {1d: 60, 1w: 26, 2h: 60, 15m: 52}
-  cost_pct: {1d: 0.25, 1w: 0.25, 2h: 0.2, 15m: 0.15}
 ipo:
   lookback_days: 92
   min_sessions: 3
