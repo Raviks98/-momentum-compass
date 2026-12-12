@@ -613,8 +613,36 @@ def main():
         print("ipo listings:", len(dates), "analysed:", len(irows), "trigger:", st.count("Trigger"), "setting up:", st.count("Setting up"))
     except Exception as ex:
         print("ipo watch skipped:", ex)
+    pat_want = set()
     try:
-        want = chart_symbols(setups, fronts, board, locals().get("mc")) | ipo_want
+        import patterns
+        extra = set()
+        for tf in setups:
+            for k in ("triggers", "setting_up", "almost", "breakouts"):
+                extra |= {r["symbol"] for r in setups[tf].get(k, [])}
+        for k in ("today", "recent"):
+            extra |= {r["symbol"] for r in (locals().get("mc") or {}).get(k, [])}
+        pr = patterns.build(lframes, liquid, strength["rs"], grp, extra, CFG.get("patterns"))
+        pr["generated"] = now.strftime("%d %b %Y, %H:%M IST")
+        ppath = OUT / "patterns.json"
+        if now.hour >= 16 or now.weekday() >= 5 or not ppath.exists():
+            dump("patterns.json", pr)
+        else:
+            # Patterns use finished bars, so during market hours the tags do not change. Only top up the
+            # Stage / next ceiling / mini line of stocks that are new in other lists, and keep the file small.
+            old = json.loads(ppath.read_text())
+            have = {r["s"] for r in old.get("rows", [])} | set(old.get("meta", {}))
+            add = {k: v for k, v in pr["meta"].items() if k not in have}
+            if add:
+                old.setdefault("meta", {}).update(add)
+                dump("patterns.json", old)
+            pr = old
+        pat_want = {r["s"] for r in pr["rows"] if set(r["p"]) - {"BS"}}
+        print("patterns:", {k: v for k, v in pr["counts"].items()}, "stocks tagged:", len(pr["rows"]), "meta:", len(pr.get("meta", {})))
+    except Exception as ex:
+        print("patterns skipped:", ex)
+    try:
+        want = chart_symbols(setups, fronts, board, locals().get("mc")) | ipo_want | pat_want
         frames_c = {**ipof, **frames}
         cpath = OUT / "charts_1d.json"
         old = json.loads(cpath.read_text()) if cpath.exists() else {}

@@ -1,4 +1,4 @@
-"""Surge Breakout: our own implementation of a swing screen, shown on the Breakout Radar tab.
+"""Surge Breakout: our own implementation of a swing screen, shown on the Pattern Lab tab.
 
 Rules (all must pass on the daily bar):
   1. The highest close of the last 5 days is more than 5% above the highest close of the 120 days that ended 6 days ago.
