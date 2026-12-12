@@ -1,4 +1,4 @@
-"""Surge Breakout: our own implementation of a swing screen, shown on the Technical Basis tab.
+"""Surge Breakout: our own implementation of a swing screen, shown on the Breakout Radar tab.
 
 Rules (all must pass on the daily bar):
   1. The highest close of the last 5 days is more than 5% above the highest close of the 120 days that ended 6 days ago.
@@ -28,7 +28,6 @@ RULES = [
 ]
 KEYS = [k for k, _ in RULES]
 MIN_BARS = 150
-COST = 0.25
 HOLD = 20
 CAP_LO, CAP_HI = 100.0, 100000.0
 
@@ -182,7 +181,7 @@ def live(frames, grp, strength, final, shares, mkt):
                 caps_known=len(shares))
 
 
-def collect(frames, mkt, shares, cost=COST, lookup=None):
+def collect(frames, mkt, shares, lookup=None):
     """Replays the rules over past data. Market cap uses today's share count times the price on the day."""
     sig0 = {}
     for s, d in frames.items():
@@ -222,7 +221,6 @@ def collect(frames, mkt, shares, cost=COST, lookup=None):
                 if first + HOLD - 1 > len(d) - 1:
                     continue
                 risk = entry - stop
-                cr = cost / 100 * entry / risk
                 rec = dict(sym=s, date=d.index[k], mode=mode, risk_pct=risk / entry * 100,
                            liq=float(cl[k] * d.volume.iloc[k] / 1e7), cap_known=bool(sh))
                 if lookup:
@@ -238,7 +236,7 @@ def collect(frames, mkt, shares, cost=COST, lookup=None):
                             break
                     if res is None:
                         res = (cl[first + HOLD - 1] - entry) / risk
-                    rec["t%d" % t] = res - cr
+                    rec["t%d" % t] = res
                 for hold in (10, 20):
                     res = None
                     for j in range(first, first + hold):
@@ -247,7 +245,7 @@ def collect(frames, mkt, shares, cost=COST, lookup=None):
                             break
                     if res is None:
                         res = (cl[first + hold - 1] - entry) / risk
-                    rec["h%d" % hold] = res - cr
+                    rec["h%d" % hold] = res
                 rows.append(rec)
     return pd.DataFrame(rows)
 
@@ -332,7 +330,6 @@ def ledger_update(path, today_rows, frames, final, now_str, today_syms):
         risk = entry - stop
         if risk <= 0:
             continue
-        cr = COST / 100 * entry / risk
         hi, lo, cl, op = d.high.values, d.low.values, d.close.values, d.open.values
         res = {2: None, 3: None}
         stopped, best = False, 0
@@ -356,7 +353,7 @@ def ledger_update(path, today_rows, frames, final, now_str, today_syms):
             for t in (2, 3):
                 if res[t] is None:
                     res[t] = float(x)
-            e["r2"], e["r3"] = [round(res[t] - cr, 3) for t in (2, 3)]
+            e["r2"], e["r3"] = [round(res[t], 3) for t in (2, 3)]
             e["done"] = True
             e["o"] = "t3" if best == 3 else ("stopped" if stopped else "timeout")
         else:

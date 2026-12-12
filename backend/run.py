@@ -478,7 +478,7 @@ def intraday():
         try:
             ledger.add(led, tf, out[tf]["triggers"], stance, now)
             ledger.settle(led, tf, lambda sym: prep(frames[sym]) if sym in frames else None,
-                          CFG["ledger"]["horizon"][tf], CFG["ledger"]["cost_pct"][tf], now)
+                          CFG["ledger"]["horizon"][tf], now)
         except Exception as ex:
             print("ledger skipped:", ex)
         print(tf, "symbols:", len(frames), "triggers:", len(out[tf]["triggers"]),
@@ -556,7 +556,7 @@ def main():
                     return None
                 return prep(frames[sym] if tf == "1d" else weekly(frames[sym]))
             ledger.add(led, tf, setups[tf]["triggers"], stance, now)
-            ledger.settle(led, tf, getd, CFG["ledger"]["horizon"][tf], CFG["ledger"]["cost_pct"][tf], now)
+            ledger.settle(led, tf, getd, CFG["ledger"]["horizon"][tf], now)
         ledger.save(OUT / "ledger.json", led)
     except Exception as ex:
         print("ledger skipped:", ex)

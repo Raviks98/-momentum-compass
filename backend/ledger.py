@@ -118,7 +118,7 @@ def add(entries, tf, recs, stance, now):
     return n
 
 
-def settle(entries, tf, getd, H, cost_pct, now):
+def settle(entries, tf, getd, H, now):
     """Follow every unfinished record of this timeframe. getd(symbol) returns prepared data or None."""
     cache = {}
     for e in entries:
@@ -142,8 +142,7 @@ def settle(entries, tf, getd, H, cost_pct, now):
             cache["_a"] = {}
         a = cache["_a"].setdefault(s, arrays(d))
         x = exits(a, int(j), e["e"], e["st"], e["t2"], e["t3"], H)
-        cost = cost_pct / e["rk"]
-        net = lambda v: None if v is None else round(v - cost, 2)
+        net = lambda v: None if v is None else round(v, 2)
         e["o"] = x["A"][0]
         e["r"] = net(x["A"][1])
         e["nb"], e["mf"], e["ma"] = x["A"][2], round(x["A"][3], 2), round(x["A"][4], 2)

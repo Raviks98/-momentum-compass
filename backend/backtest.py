@@ -86,13 +86,11 @@ def collect(frames, ctx):
                 nxt = j + r2[2] + 1
                 ar = arrs.setdefault((s, tf), ledger.arrays(d))
                 ex = ledger.exits(ar, int(j), x["close"], x["stop"], x["t2"], x["t3"], H)
-                cst = BT["cost_pct"] / x["risk"]
-                alt = {k: (None if ex[k][0] == "open" else ex[k][1] - cst) for k in "BCDE"}
+                alt = {k: (None if ex[k][0] == "open" else ex[k][1]) for k in "BCDE"}
                 date = d.index[j]
                 p = idx.searchsorted(date, side="right") - 1
-                cost = BT["cost_pct"] / x["risk"]
                 rows.append(dict(
-                    tf=tf, date=date, symbol=s, R=r2[1] - cost, outcome=r2[0], bars=r2[2],
+                    tf=tf, date=date, symbol=s, R=r2[1], outcome=r2[0], bars=r2[2],
                     mfe=r2[3], mae=r2[4], hit3=(r3[0] == "target"),
                     R3=alt["B"], RC=alt["C"], RD=alt["D"], RE=alt["E"],
                     compressed=x["compressed"], quiet=x["quiet"], pressure=x["pressure"],
@@ -250,7 +248,6 @@ def main():
             generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), stocks=len(frames), modes=mres,
             exits=[dict(key=k, label=v) for k, v in momentum.EXITS],
             notes=["Uses today's stock list, so stocks that were delisted or collapsed are missing. This flatters the results.",
-                   f"Costs of {momentum.COST}% of the trade value are taken off every trade.",
                    "Stop is the low of the trigger day. If a bar touches both the stop and a target, the stop is counted first. A gap below the stop exits at the open.",
                    "Trades last up to 20 days and then end at the close. 'Buy at next day's open' is what you can actually do after an end-of-day scan.",
                    "Market cap uses today's share count times the price on the day. Stocks whose share count could not be found skip the market cap rule.",
@@ -263,7 +260,6 @@ def main():
     run.dump("backtest.json", dict(
         generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), stocks=len(frames), tf=out,
         notes=[f"Uses today's stock list, so stocks that were delisted or collapsed are missing. This flatters the results.",
-               f"Costs of {BT['cost_pct']}% of the trade value (brokerage, taxes, slippage) are taken off every trade.",
                "Entry is the close of the breakout bar. The stop is the base low. If one bar touches both the stop and the target, the stop is counted first.",
                "A trade ends at the stop, the 2R target, or after 60 daily bars or 26 weekly bars at the closing price. Trades still open are left out.",
                "Market stance and group status are recomputed for each past date. Group names are today's.",
