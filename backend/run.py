@@ -8,6 +8,7 @@ import pandas as pd
 import requests
 import yaml
 import yfinance as yf
+from sectormap import canon
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((ROOT / "config/settings.yaml").read_text())
@@ -154,7 +155,7 @@ def groups(syms, priority=()):
             pass
     OUT.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(cache))
-    return cache
+    return {k: canon(v) for k, v in cache.items()}
 
 
 def ema(s, n):
