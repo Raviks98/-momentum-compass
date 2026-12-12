@@ -8,12 +8,13 @@ import pandas as pd
 import requests
 import yaml
 import yfinance as yf
-from sectormap import canon
+from sectormap import canon, NAMES as NSE_NAMES, set_mode
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((ROOT / "config/settings.yaml").read_text())
 OUT = ROOT / "docs/data"
 R, L = CFG["rules"], CFG["leadership"]
+set_mode(L.get("sector_detail", "fine"))
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
 
@@ -141,21 +142,27 @@ def fetch2h(syms, c):
 
 
 def groups(syms, priority=()):
-    path = OUT / "groups_cache.json"
-    cache = json.loads(path.read_text()) if path.exists() else {}
-    for s, v in IND.items():
-        cache.setdefault(s, v)
-    todo = [s for s in priority if s not in cache] + [s for s in syms if s not in cache and s not in priority]
+    """Sector of each stock. Yahoo's industry wins; NSE's list is only a stop-gap until Yahoo has been asked."""
+    path, ypath = OUT / "groups_cache.json", OUT / "groups_yahoo.json"
+    raw = json.loads(path.read_text()) if path.exists() else {}
+    yc = json.loads(ypath.read_text()) if ypath.exists() else {}
+    for s, v in raw.items():
+        if v not in NSE_NAMES:
+            yc.setdefault(s, v)
+    todo = [s for s in priority if s not in yc] + [s for s in syms if s not in yc and s not in priority]
     for s in todo[: L["lookups_per_run"]]:
         try:
             ind = yf.Ticker(s + ".NS").info.get("industry")
             if ind:
-                cache[s] = ind
+                yc[s] = ind
         except Exception:
             pass
     OUT.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(cache))
-    return {k: canon(v) for k, v in cache.items()}
+    ypath.write_text(json.dumps(yc))
+    out = dict(raw)
+    out.update(IND)
+    out.update(yc)
+    return {k: canon(v) for k, v in out.items()}
 
 
 def ema(s, n):

@@ -48,9 +48,28 @@ RULES = [
 ]
 
 
+# Fine detail: Yahoo's own industry names are kept. Only NSE names that clearly mean the same as one Yahoo
+# industry are renamed to it, so the same sector never shows up twice. Other NSE names stay until Yahoo's
+# own name has been looked up for the stock (a few scans).
+SAME = {
+    "Information Technology": "Information Technology Services",
+    "Realty": "Real Estate - Development",
+    "Textiles": "Textile Manufacturing",
+    "Construction Materials": "Building Materials",
+}
+MODE = "fine"
+
+
+def set_mode(m):
+    global MODE
+    MODE = "broad" if m == "broad" else "fine"
+
+
 def canon(name):
     if not name:
         return name
+    if MODE == "fine":
+        return SAME.get(name, name)
     if name in NAMES:
         return name
     low = name.lower()
