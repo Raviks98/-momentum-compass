@@ -47,7 +47,32 @@ def compute(frames, min_cr, now_text, keep=260):
     strip = [dict(d=str(i)[:10], pct=round(float(pct[i]), 1), net=int(n1[i]), read=read(float(pct[i]), int(n1[i])))
              for i in p.index[-20:]]
     now = float(p.iloc[-1])
-    return dict(generated=now_text, asof=iso[-1], universe=int(close.shape[1]),
+    grid = matrix(close, high, low)
+    return dict(generated=now_text, asof=iso[-1], universe=int(close.shape[1]), grid=grid,
                 pct50=dict(now=round(now, 1), prev=round(float(p.iloc[-2]), 1), dates=iso,
                            series=[round(float(v), 1) for v in p]),
                 hl=hl, strip=strip, read=read(now, hl["1M"]["net"]))
+
+
+def matrix(close, high, low, n=21):
+    """Last n sessions: share above the 20/50/100/200-day averages, fresh 52-week highs and lows, big up and down
+    days (4% or more) and an equal-weight line of the same stocks."""
+    out = {}
+    for k, span in (("p20", 20), ("p50", 50), ("p100", 100), ("p200", 200)):
+        e = close.ewm(span=span, adjust=False, min_periods=span).mean()
+        v = close.notna() & e.notna()
+        out[k] = ((close > e) & v).sum(axis=1) / v.sum(axis=1).replace(0, float("nan")) * 100
+    out["hi"] = (high > high.shift(1).rolling(252, min_periods=252).max()).sum(axis=1)
+    out["lo"] = (low < low.shift(1).rolling(252, min_periods=252).min()).sum(axis=1)
+    ret = close.pct_change(fill_method=None)
+    out["up"] = (ret >= 0.04).sum(axis=1)
+    out["dn"] = (ret <= -0.04).sum(axis=1)
+    eq = (1 + ret.mean(axis=1).fillna(0)).cumprod()
+    idx = close.index[-n:]
+    rows = {}
+    for k, ser in out.items():
+        vals = ser.reindex(idx)
+        rows[k] = [None if pd.isna(x) else (round(float(x), 1) if k.startswith("p") else int(x)) for x in vals]
+    e = eq.reindex(idx)
+    base = float(e.iloc[0]) or 1.0
+    return dict(dates=[str(i)[:10] for i in idx], rows=rows, eq=[round(float(x) / base * 100, 2) for x in e])

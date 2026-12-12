@@ -549,6 +549,18 @@ def main():
         print("breadth:", bool(bd), "rotation groups:", len(rt["daily"]) if rt else 0)
     except Exception as ex:
         print("breadth/rotation skipped:", ex)
+    try:
+        res = {}
+        for name, sym in (("Nifty 50", "^NSEI"), ("Nifty 500", "^CRSLDX"), ("Smallcap 250", "NIFTYSMLCAP250.NS"),
+                          ("Microcap 250", "NIFTY_MICROCAP250.NS")):
+            try:
+                h = yf.Ticker(sym).history(period="1mo")
+                res[name] = len(h)
+            except Exception:
+                res[name] = 0
+        print("benchmark probe (rows of daily data):", res)
+    except Exception as ex:
+        print("benchmark probe skipped:", ex)
     strength = dict(rs={r.symbol: int(r.rs) for r in df.itertuples()},
                     front=sorted(df[df.front].symbol), gstatus={g["group"]: g["status"] for g in board})
     for tf in ("1d", "1w"):
