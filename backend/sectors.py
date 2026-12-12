@@ -1,4 +1,4 @@
-"""Every liquid stock, grouped by sector, with price, 52-week range, 1-day move and a trigger / stop / targets.
+"""Every stock with price history, grouped by sector, with price, 52-week range, 1-day move and a trigger / stop / targets.
 
 Where the levels come from (shown in the "Basis" column so nothing is hidden):
   D  the stock is on today's Daily base list (setting up or triggered): that scan's trigger, stop and targets
@@ -21,7 +21,7 @@ def reference(d):
     return trig, stop, trig + 2 * risk, trig + 3 * risk
 
 
-def build(frames, liquid, grp, rs_map, daily_setups, pattern_rows):
+def build(frames, scan_liquid, grp, rs_map, daily_setups, pattern_rows, min_cr=0):
     base = {}
     for k in ("triggers", "setting_up"):
         for r in (daily_setups or {}).get(k, []):
@@ -32,9 +32,12 @@ def build(frames, liquid, grp, rs_map, daily_setups, pattern_rows):
         if r.get("ce") and r.get("sl") and r.get("t2") and r.get("t3") and r.get("pk"):
             pats[r["s"]] = (r["ce"], r["sl"], r["t2"], r["t3"], r["pk"])
     groups = {}
-    for s in sorted(liquid):
+    for s in sorted(frames):
         d = frames.get(s)
-        if d is None or len(d) < 30:
+        if d is None or len(d) < 30 or s not in grp:
+            continue
+        val = float((d.close * d.volume).tail(20).median() / 1e7)
+        if not val >= min_cr:
             continue
         w = d.tail(252)
         close = float(d.close.iloc[-1])
@@ -49,7 +52,7 @@ def build(frames, liquid, grp, rs_map, daily_setups, pattern_rows):
         if lv:
             trig, sl, t2, t3 = (round(float(x), 2) for x in lv)
         rs = rs_map.get(s)
-        groups.setdefault(grp.get(s, "Unclassified"), []).append(
+        groups.setdefault(grp[s], []).append(
             [s, round(close, 2), round((close / prev - 1) * 100, 2), round(float(w.high.max()), 2), round(float(w.low.min()), 2),
-             trig, sl, t2, t3, code, None if rs is None else int(rs)])
+             trig, sl, t2, t3, code, None if rs is None else int(rs), 1 if s in scan_liquid else 0, round(val, 1)])
     return dict(groups=groups)

@@ -647,7 +647,10 @@ def main():
         print("patterns skipped:", ex)
     try:
         import sectors
-        sec = sectors.build(frames, liquid, grp, strength["rs"], setups.get("1d"), (locals().get("pr") or {}).get("rows"))
+        sc = CFG.get("sectors") or {}
+        sgrp = dict(grp)
+        sgrp.update({k: v for k, v in groups(sorted(set(frames) - liquid)).items() if k in frames})
+        sec = sectors.build(frames, liquid, sgrp, strength["rs"], setups.get("1d"), (locals().get("pr") or {}).get("rows"), sc.get("min_value_cr", 0))
         sec["generated"] = now.strftime("%d %b %Y, %H:%M IST")
         dump("sectors.json", sec)
         print("sectors:", len(sec["groups"]), "groups,", sum(len(v) for v in sec["groups"].values()), "stocks")
