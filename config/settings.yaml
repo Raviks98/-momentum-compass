@@ -32,3 +32,19 @@ backtest:
 ledger:
   horizon: {1d: 60, 1w: 26, 2h: 60, 15m: 52}
   cost_pct: {1d: 0.25, 1w: 0.25, 2h: 0.2, 15m: 0.15}
+ipo:
+  lookback_days: 92
+  min_sessions: 3
+  skip_first: 3
+  max_base: 20
+  compressed_width: 6.0
+  loose_width: 10.0
+  near_high: 15.0
+  extended: 20.0
+  thin_cr: 2.0
+  vol_mult: 1.5
+  quiet_ratio: 0.8
+  fresh_sessions: 10
+  min_base: 8
+  fresh_on: true
+  min_base_on: true
