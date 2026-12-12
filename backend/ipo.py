@@ -11,7 +11,9 @@ import pandas as pd
 
 DEF = dict(lookback_days=92, min_sessions=3, skip_first=3, max_base=20, compressed_width=6.0, loose_width=10.0,
            near_high=15.0, extended=20.0, thin_cr=2.0, vol_mult=1.5, quiet_ratio=0.8,
-           fresh_sessions=10, min_base=8, fresh_on=True, min_base_on=True)
+           fresh_sessions=10, min_base=8, fresh_on=True, min_base_on=True,
+           fast=9, slow=21, trend_on=True, cross_on=False, ext_on=True, ext_pct=20.0,
+           strong_on=True, strong_pct=30.0, dist_on=True, dist_pct=3.0)
 LOCKS = [(30, "Anchor 50% unlock"), (90, "Anchor rest unlock")]
 MINS = list(range(3, 16))
 
@@ -95,6 +97,9 @@ def analyse(sym, df, listed, nifty, today, cfg=None):
     e21 = float(df.close.ewm(span=21, adjust=False).mean().iloc[-1])
     ext = (last / e21 - 1) * 100
     bases = {str(m): base_for(df, m, c, last, c1, vx, dd, o1, h1) for m in MINS}
+    rng_ = float(df.high.iloc[-1] - df.low.iloc[-1])
+    cl = round((last - float(df.low.iloc[-1])) / rng_, 2) if rng_ > 0 else 1.0
+    emas = {str(p): round(float(df.close.ewm(span=p, adjust=False).mean().iloc[-1]), 2) for p in range(3, 51)}
     nsince = None
     try:
         n0 = nifty[nifty.index >= df.index[0].normalize().tz_localize(None)] if df.index.tz is not None else nifty[nifty.index >= df.index[0].normalize()]
@@ -106,22 +111,33 @@ def analyse(sym, df, listed, nifty, today, cfg=None):
                 since=round((last / c1 - 1) * 100, 1), nifty=None if nsince is None else round(nsince, 1),
                 sh=round(sh, 2), dd=round(dd, 1), ext=round(ext, 1), above_h1=bool(last > h1), broken=bool(last < l1),
                 vx=None if vx is None else round(vx, 1), val=round(val, 1), thin=bool(val < c["thin_cr"]),
-                lock=lock_event(listed, today), bar=str(df.index[-1])[:10], base=bases)
+                lock=lock_event(listed, today), bar=str(df.index[-1])[:10], base=bases, cl=cl, ema=emas)
 
 
 def stage(r, s):
-    """Stage under the user's settings s = {fresh_on, fresh_sessions, min_base_on, min_base}. Mirrors the dashboard."""
+    """Stage under the user's settings. Mirrors the dashboard. Returns (stage name, base or None)."""
+    s = dict(DEF, **s)
     if r["broken"]:
         return "Broken", None
     if s["fresh_on"] and r["n"] < s["fresh_sessions"]:
         return "Too fresh", None
+    fast, slow = str(int(s["fast"])), str(int(s["slow"]))
+    ext = (r["c"] / r["ema"][slow] - 1) * 100 if r["ema"].get(slow) else 0
+    extended = s["ext_on"] and ext > s["ext_pct"]
     b = r["base"].get(str(s["min_base"] if s["min_base_on"] else 3))
     if b is None:
-        return ("Extended" if r["ext"] > DEF["extended"] else "No base"), None
-    if b["status"] == "trigger":
-        return "Trigger", b
-    if r["ext"] > DEF["extended"]:
+        return ("Extended" if extended else "No base"), None
+    trend = (not s["trend_on"] or r["c"] > r["ema"][fast]) and (not s["cross_on"] or r["ema"][fast] > r["ema"][slow])
+    if not trend:
+        return "Weak trend", b
+    if extended:
         return "Extended", b
+    if b["status"] == "trigger":
+        if s["strong_on"] and r["cl"] < 1 - s["strong_pct"] / 100:
+            return "Forming", b
+        return "Trigger", b
+    if s["dist_on"] and b["to"] > s["dist_pct"]:
+        return "Forming", b
     return "Setting up", b
 
 

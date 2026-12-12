@@ -606,7 +606,7 @@ def main():
         nd = nd.dropna()
         nd.index = pd.DatetimeIndex(nd.index).tz_localize(None).normalize()
         irows = ipo.build(ipof, dates, nd, now.date(), ci, IND)
-        defaults = {k: ci.get(k, ipo.DEF[k]) for k in ("fresh_sessions", "min_base", "fresh_on", "min_base_on")}
+        defaults = {k: ci.get(k, ipo.DEF[k]) for k in ("fresh_sessions", "min_base", "fresh_on", "min_base_on", "fast", "slow", "trend_on", "cross_on", "ext_on", "ext_pct", "strong_on", "strong_pct", "dist_on", "dist_pct")}
         dump("ipo.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), listed=len(dates), defaults=defaults, rows=irows))
         ipo_want = {r["sym"] for r in irows if not r["broken"]}
         st = [ipo.stage(r, defaults)[0] for r in irows]
