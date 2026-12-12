@@ -56,6 +56,10 @@ ipo:
   strong_pct: 30.0
   dist_on: true
   dist_pct: 3.0
+sectors:
+  # Sector stock lists use their own, wider rule than the scan: any stock with price history is listed.
+  # Stocks below the scan's liquidity cut-off get a "Low liquidity" tag. Raise this to hide very thin stocks.
+  min_value_cr: 0
 patterns:
   blue_pct: 5.0
   blue_window: 252
