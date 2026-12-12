@@ -68,9 +68,14 @@ patterns:
   flag_gain: 90.0
   flag_max_pullback: 25.0
   vcp_swing: 4.0
-  vcp_min: 3
-  vcp_last_max: 10.0
-  vcp_near: 8.0
+  vc_min_n: 3
+  vc_adv: 30.0
+  vc_vol: 0.8
+  vc_v5: 1.0
+  vc_hl: 2.0
+  vc_last: 8.0
+  vc_near: 8.0
+  vc_pivot: final
   multi_years: 3
   multi_min_age: 1.5
   multi_near: 4.0
