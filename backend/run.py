@@ -527,6 +527,20 @@ def main():
         # ranking does not wobble with today's half-finished candle. Triggers still use the live bar.
         lframes = {s: (d.iloc[:-1] if d.index[-1].date() == now.date() else d) for s, d in frames.items()}
     df, board, fronts = leadership(lframes, grp, tags)
+    try:
+        import breadth
+        import rotation
+        stamp = dt.datetime.now(IST).strftime("%d %b %Y, %H:%M IST")
+        bd = breadth.compute(lframes, L["min_value_cr"], stamp)
+        if bd:
+            dump("breadth.json", bd)
+        top = [(g["group"], g["rank"], g["status"]) for g in board[:7]]
+        rt = rotation.compute(lframes, grp, top, L["min_value_cr"], stamp)
+        if rt:
+            dump("rotation.json", rt)
+        print("breadth:", bool(bd), "rotation groups:", len(rt["daily"]) if rt else 0)
+    except Exception as ex:
+        print("breadth/rotation skipped:", ex)
     strength = dict(rs={r.symbol: int(r.rs) for r in df.itertuples()},
                     front=sorted(df[df.front].symbol), gstatus={g["group"]: g["status"] for g in board})
     for tf in ("1d", "1w"):
@@ -576,20 +590,44 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "data.json").write_text(json.dumps(
         data, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
+    ipof, ipo_want = {}, set()
     try:
-        want = chart_symbols(setups, fronts, board, locals().get("mc"))
+        import ipo
+        ci = CFG.get("ipo", {})
+        ses = requests.Session()
+        try:
+            ses.get("https://www.nseindia.com", headers=HD, timeout=15)
+        except Exception:
+            pass
+        dates = ipo.listing_dates(_csv(CFG["equity_url"], ses), now.date(), ci.get("lookback_days", 600))
+        ipof = fetch(sorted(dates), period="2y", min_len=2)
+        nd = yf.download("^NSEI", period="2y", interval="1d", auto_adjust=False, progress=False)["Close"]
+        nd = nd.iloc[:, 0] if isinstance(nd, pd.DataFrame) else nd
+        nd = nd.dropna()
+        nd.index = pd.DatetimeIndex(nd.index).tz_localize(None).normalize()
+        irows = ipo.build(ipof, dates, nd, now.date(), ci, IND)
+        defaults = {k: ci.get(k, ipo.DEF[k]) for k in ("fresh_sessions", "min_base", "fresh_on", "min_base_on")}
+        dump("ipo.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), listed=len(dates), defaults=defaults, rows=irows))
+        ipo_want = {r["sym"] for r in irows if not r["broken"]}
+        st = [ipo.stage(r, defaults)[0] for r in irows]
+        print("ipo listings:", len(dates), "analysed:", len(irows), "trigger:", st.count("Trigger"), "setting up:", st.count("Setting up"))
+    except Exception as ex:
+        print("ipo watch skipped:", ex)
+    try:
+        want = chart_symbols(setups, fronts, board, locals().get("mc")) | ipo_want
+        frames_c = {**ipof, **frames}
         cpath = OUT / "charts_1d.json"
         old = json.loads(cpath.read_text()) if cpath.exists() else {}
         after_close = now.hour >= 16
         if after_close or not old:
-            new = pack_daily(frames, sorted(want))
+            new = pack_daily(frames_c, sorted(want))
             new["generated"] = now.strftime("%d %b %Y, %H:%M IST")
             dump("charts_1d.json", new)
             print("daily charts:", len(new) - 1)
         else:
             missing = sorted(s for s in want if s not in old)
             if missing:
-                old.update(pack_daily(frames, missing))
+                old.update(pack_daily(frames_c, missing))
                 dump("charts_1d.json", old)
                 print("daily charts added:", len(missing))
     except Exception as ex:
