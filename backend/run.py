@@ -150,13 +150,22 @@ def groups(syms, priority=()):
         if v not in NSE_NAMES:
             yc.setdefault(s, v)
     todo = [s for s in priority if s not in yc] + [s for s in syms if s not in yc and s not in priority]
+    tried = failed = got = 0
     for s in todo[: L["lookups_per_run"]]:
+        tried += 1
         try:
             ind = yf.Ticker(s + ".NS").info.get("industry")
             if ind:
                 yc[s] = ind
+                got += 1
         except Exception:
-            pass
+            failed += 1
+    try:
+        import importlib.util
+        print("yahoo sector lookups: tried", tried, "named", got, "failed", failed, "| yfinance",
+              getattr(yf, "__version__", "?"), "| curl_cffi", "yes" if importlib.util.find_spec("curl_cffi") else "no")
+    except Exception:
+        pass
     OUT.mkdir(parents=True, exist_ok=True)
     ypath.write_text(json.dumps(yc))
     out = dict(raw)
@@ -542,7 +551,7 @@ def main():
         bd = breadth.compute(lframes, L["min_value_cr"], stamp)
         if bd:
             dump("breadth.json", bd)
-        top = [(g["group"], g["rank"], g["status"]) for g in board[:7]]
+        top = [(g["group"], g["rank"], g["status"]) for g in board[:12]]
         rt = rotation.compute(lframes, grp, top, L["min_value_cr"], stamp)
         if rt:
             dump("rotation.json", rt)
