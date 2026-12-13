@@ -211,6 +211,17 @@ def analyse(t, export=None):
         row("Not a Strong breakout", ~sbx),
         row("Closed at the high (upper wick under 5% of the bar)", t.wick <= run.SB["wick"]),
         row("Strong breakout and closed at the high", sbx & (t.wick <= run.SB["wick"]))]))
+    core = nostand & (t.risk >= 8) & (t.ext >= 1)
+    atc = nostand & (t.wick <= run.SB["wick"])
+    agr = core | atc
+    sec.append(dict(title="A-Grade rule (the Best setups list on the A-Grade page)", rows=[
+        row("All triggers", pd.Series(True, index=t.index)),
+        row("Skip Stand Aside", nostand),
+        row("+ Stop 8% or more away", nostand & (t.risk >= 8)),
+        row("+ Closed 1% or more above the trigger", core),
+        row("Or closed at the high (upper wick under 5%), not Stand Aside", atc),
+        row("A-Grade rule: either of the two above", agr),
+        row("Everything the A-Grade rule leaves out", ~agr)]))
     bk("Stop distance in typical bar ranges", t.stop_x.fillna(-1), [-2, 0, 2, 3, 4, 1e9], ["Not measured", "Under 2", "2 to 3", "3 to 4", "4 or more"])
     bk("Close above the prior 30-bar high", t.above_hi.fillna(-99), [-100, 0.5, 1, 2, 4, 1e9], ["Not measured or under 0.5%", "0.5 to 1%", "1 to 2%", "2 to 4%", "4% or more"])
     bk("Opening gap vs the prior close", t.gap.fillna(-99), [-100, 0, 0.3, 1, 1e9], ["Gapped down or not measured", "0 to 0.3%", "0.3 to 1%", "Over 1%"])
