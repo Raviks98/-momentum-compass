@@ -16,6 +16,10 @@ OUT = ROOT / "docs/data"
 R, L = CFG["rules"], CFG["leadership"]
 set_mode(L.get("sector_detail", "fine"))
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+# "Strong breakout": the breakout bar clearly cleared the old high, opened above yesterday's close, and the stop is at
+# least this many typical bar ranges away. Defaults come from the Results Lab study; the daily chart only.
+SB = dict(stop_x=3.0, above_hi=2.0, gap=0.3, wick=5.0, lookback=30, atr=14)
+SB.update(CFG.get("breakout_strength") or {})
 
 
 HD = {"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"}
@@ -264,6 +268,19 @@ def evaluate(sym, df, tf, i=None, prepared=False):
     risk = (entry - stop) / entry * 100 if entry > stop > 0 else 0
     avg_vol = d.volume.iloc[i - 20:i].mean()
     vol_x = float(r.volume / avg_vol) if avg_vol > 0 else 0.0
+    prev_rng = d.rng.iloc[max(0, i - SB["atr"]):i].mean()
+    hi_prior = d.high.iloc[max(0, i - SB["lookback"]):i].max()
+    prev_close = d.close.iloc[i - 1]
+    above_hi = (close / hi_prior - 1) * 100 if hi_prior > 0 else None
+    gap = (r.open / prev_close - 1) * 100 if prev_close > 0 else None
+    rng_x = r.rng / prev_rng if prev_rng > 0 else None
+    stop_x = risk / (prev_rng / prev_close * 100) if risk and prev_rng > 0 and prev_close > 0 else None
+    wick = (r.high - max(r.open, close)) / r.rng * 100 if r.rng > 0 else None
+    sb = atclose = None
+    if tf == "1d" and status == "trigger" and None not in (above_hi, gap, stop_x, wick):
+        sb = bool(stop_x >= SB["stop_x"] and above_hi >= SB["above_hi"] and gap >= SB["gap"])
+        atclose = bool(wick <= SB["wick"])
+    rd = lambda v, k: None if v is None else round(float(v), k)
     pressure = int(base["ratio"] <= 0.85) + int(base["width"] <= c["max_width"] * 0.8) \
         + int(base["quiet"]) + int(base["hug"])
     return dict(symbol=sym, tf=tf, status=status, bar=str(d.index[i]), close=round(close, 2),
@@ -275,6 +292,8 @@ def evaluate(sym, df, tf, i=None, prepared=False):
                 ratio=round(base["ratio"], 2), compressed=bool(compressed),
                 quiet=bool(base["quiet"]), vol_x=round(vol_x, 2),
                 vol_break=bool(vol_x >= R.get("vol_break", 1.5)), pressure=pressure, failed=failed,
+                above_hi=rd(above_hi, 2), gap=rd(gap, 2), rng_x=rd(rng_x, 2), stop_x=rd(stop_x, 2), wick=rd(wick, 1),
+                sb=sb, atclose=atclose,
                 from_high=round((close / d.high.iloc[max(0, i - 251):i + 1].max() - 1) * 100, 1)
                 if tf in ("1d", "1w") else None)
 

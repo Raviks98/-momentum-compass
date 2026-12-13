@@ -107,6 +107,7 @@ def collect(frames, ctx):
                     compressed=x["compressed"], quiet=x["quiet"], pressure=x["pressure"],
                     vol_x=x["vol_x"], risk=x["risk"],
                     ext=(x["close"] / x["trigger"] - 1) * 100,
+                    above_hi=x["above_hi"], gap=x["gap"], stop_x=x["stop_x"], wick=x["wick"],
                     rs=float(rs.iat[p, rs.columns.get_loc(s)]) if p >= 0 else np.nan,
                     front=bool(front.iat[p, front.columns.get_loc(s)]) if p >= 0 else False,
                     stance=stance.iat[p] if p >= 0 else "n/a",
@@ -198,6 +199,21 @@ def analyse(t, export=None):
     bk("Close above trigger", t.ext, [-1e9, 1, 2, 4, 1e9], ["Up to 1%", "1 to 2%", "2 to 4%", "Over 4%"])
     bk("Strength (RS) rating", t.rs.fillna(-1), [-2, 0, 80, 94, 100], ["Not rated", "Below 80", "80 to 93", "94 and above"])
     bk("Volume on the breakout bar", t.vol_x, [0, 1, 1.5, 2.5, 1e9], ["Below average", "1 to 1.5x", "1.5 to 2.5x", "Over 2.5x"])
+    sbx = (t.stop_x >= run.SB["stop_x"]) & (t.above_hi >= run.SB["above_hi"]) & (t.gap >= run.SB["gap"])
+    sbx = sbx.fillna(False)
+    nostand = t.stance != "Stand Aside"
+    sec.append(dict(title="Breakout strength (how decisive the breakout bar was)", rows=[
+        row("All triggers", pd.Series(True, index=t.index)),
+        row("Stop at least 3 typical bar ranges away", t.stop_x >= run.SB["stop_x"]),
+        row("+ Closed 2% or more above the prior 30-bar high", (t.stop_x >= run.SB["stop_x"]) & (t.above_hi >= run.SB["above_hi"])),
+        row("+ Opened 0.3% or more above the prior close (Strong breakout)", sbx),
+        row("Strong breakout, excluding Stand Aside", sbx & nostand),
+        row("Not a Strong breakout", ~sbx),
+        row("Closed at the high (upper wick under 5% of the bar)", t.wick <= run.SB["wick"]),
+        row("Strong breakout and closed at the high", sbx & (t.wick <= run.SB["wick"]))]))
+    bk("Stop distance in typical bar ranges", t.stop_x.fillna(-1), [-2, 0, 2, 3, 4, 1e9], ["Not measured", "Under 2", "2 to 3", "3 to 4", "4 or more"])
+    bk("Close above the prior 30-bar high", t.above_hi.fillna(-99), [-100, 0.5, 1, 2, 4, 1e9], ["Not measured or under 0.5%", "0.5 to 1%", "1 to 2%", "2 to 4%", "4% or more"])
+    bk("Opening gap vs the prior close", t.gap.fillna(-99), [-100, 0, 0.3, 1, 1e9], ["Gapped down or not measured", "0 to 0.3%", "0.3 to 1%", "Over 1%"])
     sec.append(dict(title="Market stance on the day", rows=[row(k, t.stance == k) for k in ("Full Size", "Reduced", "Defensive", "Stand Aside")]))
     sec.append(dict(title="Group status on the day", rows=[row(k, t.gstatus == k) for k in ("Surging", "Emerging", "Dormant", "Unclassified")]))
     rs94, surg = t.rs >= 94, t.gstatus == "Surging"
