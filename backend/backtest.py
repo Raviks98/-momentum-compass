@@ -151,7 +151,7 @@ def exit_rows(t, cut):
     return out
 
 
-def analyse(t):
+def analyse(t, export=None):
     cut = t.date.quantile(BT["split"])
     t = t.copy()
     t["gstatus"] = np.where(t.gcount.isna(), "Unclassified",
@@ -162,7 +162,13 @@ def analyse(t):
         "Front-runner": t.front, "3 or more Pressure dots": t.pressure >= 3,
         "Market Full Size": t.stance == "Full Size", "Group Surging or Emerging": t.gstatus.isin(["Surging", "Emerging"]),
         "Risk 5% or less": t.risk <= 5, "Close within 2% of trigger": t.ext <= 2}
-    row = lambda name, m: dict(name=name, **stats(t[m], cut))
+    masks = []
+
+    def mid(m):
+        masks.append(np.asarray(m, dtype=bool))
+        return len(masks) - 1
+
+    row = lambda name, m: dict(name=name, k=mid(m), **stats(t[m], cut))
     sec = []
     steps = [("All triggers", pd.Series(True, index=t.index)), ("Compressed", flt["Compressed"]),
              ("+ Quiet Volume", flt["Compressed"] & flt["Quiet Volume"]),
@@ -194,9 +200,24 @@ def analyse(t):
     sec.append(dict(title="Leadership combinations", rows=[row(a, m) for a, m in combos]))
     for title, m in (("Exit models: all triggers", pd.Series(True, index=t.index)),
                      ("Exit models: RS 94 and above", rs94), ("Exit models: RS 94+ in Surging groups", rs94 & surg)):
-        sec.append(dict(title=title, kind="exit", rows=exit_rows(t[m], cut)))
+        sec.append(dict(title=title, kind="exit", k=mid(m), rows=exit_rows(t[m], cut)))
     for s in sec:
         s["rows"] = [r for r in s["rows"] if r.get("n")]
+    if export is not None and masks:
+        # every trade, with a bit for each table row it belongs to, so the page can list the trades behind any row
+        M = np.vstack(masks)
+        width = (len(masks) + 3) // 4
+        r2 = lambda v: None if v is None or pd.isna(v) else round(float(v), 2)
+        rows = []
+        for i, x in enumerate(t.itertuples()):
+            bits = 0
+            for k in np.flatnonzero(M[:, i]):
+                bits |= 1 << int(k)
+            rows.append([str(x.date.date()), x.symbol, r2(x.R), x.outcome, int(x.bars), r2(x.mfe), r2(x.mae), r2(x.rs),
+                         r2(x.risk), r2(x.ext), r2(x.vol_x), int(x.pressure), x.stance, x.gstatus, format(bits, "0%dx" % width)])
+        rows.sort(key=lambda r: r[0], reverse=True)
+        export.update(cols=["date", "symbol", "R", "outcome", "bars", "mfe", "mae", "rs", "risk", "ext", "vol_x",
+                            "pressure", "stance", "group", "mask"], rows=rows)
     return dict(trades=int(len(t)), start=str(t.date.min().date()), end=str(t.date.max().date()),
                 split=str(cut.date()), sections=sec)
 
@@ -215,10 +236,14 @@ def main():
     ctx = context(frames, GM)
     t = collect(frames, ctx)
     out = {}
+    tx = {}
     for tf in ("1d", "1w"):
         sub = t[t.tf == tf] if len(t) else t
         if len(sub) >= 20:
-            out[tf] = analyse(sub)
+            exp = {}
+            out[tf] = analyse(sub, exp)
+            if exp:
+                tx[tf] = exp
             print(tf, "trades", len(sub))
     now = dt.datetime.now(run.IST)
     try:
@@ -257,6 +282,11 @@ def main():
         print("surge trades", len(mt), "nifty filter", mkt is not None)
     except Exception as ex:
         print("surge backtest skipped:", ex)
+    try:
+        run.dump("backtest_trades.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), tf=tx))
+        print("trade list written:", {k: len(v["rows"]) for k, v in tx.items()})
+    except Exception as ex:
+        print("trade list skipped:", ex)
     run.dump("backtest.json", dict(
         generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()), stocks=len(frames), tf=out,
         notes=[f"Uses today's stock list, so stocks that were delisted or collapsed are missing. This flatters the results.",
