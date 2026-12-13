@@ -56,6 +56,16 @@ def context(frames, gmap):
     return rs, front, stance, gfront
 
 
+def window(d, j, held, before=30, after=6):
+    """Candles around one trade: `before` bars ahead of the entry bar up to `after` bars past the exit."""
+    lo, hi = max(0, j - before), min(len(d), j + held + after + 1)
+    seg = d.iloc[lo:hi]
+    days = ((seg.index.normalize().tz_localize(None) - pd.Timestamp("1970-01-01")).days).tolist()
+    r = lambda col: [round(float(v), 2) for v in seg[col].tolist()]
+    return dict(d0=int(days[0]), g=[int(b - a) for a, b in zip(days[:-1], days[1:])], o=r("open"), h=r("high"),
+                l=r("low"), c=r("close"), i=int(j - lo), n=int(held))
+
+
 def collect(frames, ctx):
     rs, front, stance, gfront = ctx
     idx = rs.index
@@ -93,6 +103,7 @@ def collect(frames, ctx):
                     tf=tf, date=date, symbol=s, R=r2[1], outcome=r2[0], bars=r2[2],
                     mfe=r2[3], mae=r2[4], hit3=(r3[0] == "target"),
                     R3=alt["B"], RC=alt["C"], RD=alt["D"], RE=alt["E"],
+                    entry=x["close"], stop=x["stop"], t2=x["t2"], t3=x["t3"], cw=window(d, int(j), int(r2[2])),
                     compressed=x["compressed"], quiet=x["quiet"], pressure=x["pressure"],
                     vol_x=x["vol_x"], risk=x["risk"],
                     ext=(x["close"] / x["trigger"] - 1) * 100,
@@ -214,10 +225,11 @@ def analyse(t, export=None):
             for k in np.flatnonzero(M[:, i]):
                 bits |= 1 << int(k)
             rows.append([str(x.date.date()), x.symbol, r2(x.R), x.outcome, int(x.bars), r2(x.mfe), r2(x.mae), r2(x.rs),
-                         r2(x.risk), r2(x.ext), r2(x.vol_x), int(x.pressure), x.stance, x.gstatus, format(bits, "0%dx" % width)])
+                         r2(x.risk), r2(x.ext), r2(x.vol_x), int(x.pressure), x.stance, x.gstatus,
+                         r2(x.entry), r2(x.stop), r2(x.t2), r2(x.t3), format(bits, "0%dx" % width)])
         rows.sort(key=lambda r: r[0], reverse=True)
         export.update(cols=["date", "symbol", "R", "outcome", "bars", "mfe", "mae", "rs", "risk", "ext", "vol_x",
-                            "pressure", "stance", "group", "mask"], rows=rows)
+                            "pressure", "stance", "group", "entry", "stop", "t2", "t3", "mask"], rows=rows)
     return dict(trades=int(len(t)), start=str(t.date.min().date()), end=str(t.date.max().date()),
                 split=str(cut.date()), sections=sec)
 
@@ -282,6 +294,19 @@ def main():
         print("surge trades", len(mt), "nifty filter", mkt is not None)
     except Exception as ex:
         print("surge backtest skipped:", ex)
+    try:
+        import shutil
+        base = run.OUT / "tradecandles"
+        shutil.rmtree(base, ignore_errors=True)
+        base.mkdir(parents=True, exist_ok=True)
+        per = {}
+        for x in t.itertuples():
+            per.setdefault(x.symbol, {}).setdefault(x.tf, {})[str(x.date.date())] = x.cw
+        for sym, v in per.items():
+            (base / (sym.replace("/", "_").replace("&", "_") + ".json")).write_text(json.dumps(v, separators=(",", ":")))
+        print("trade candle files:", len(per), "trades", int(sum(len(z) for v in per.values() for z in v.values())))
+    except Exception as ex:
+        print("trade candles skipped:", ex)
     try:
         run.dump("backtest_trades.json", dict(generated=now.strftime("%d %b %Y, %H:%M IST"), tf=tx))
         print("trade list written:", {k: len(v["rows"]) for k, v in tx.items()})
