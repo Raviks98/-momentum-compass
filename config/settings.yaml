@@ -10,14 +10,14 @@ tf:
   2h: {alive_bars: 12, min_bars: 210, lookback: 30, rise: 10, max_ext: 4, base_bars: 10, max_width: 2.5, stack: true, need_base: true, interval: 60m, period: 1y, minutes: 60}
   15m: {alive_bars: 26, min_bars: 210, lookback: 40, rise: 10, max_ext: 3, base_bars: 12, max_width: 1.5, stack: true, need_base: true, interval: 15m, period: 60d, minutes: 15}
 leadership:
-  min_value_cr: 2
+  min_value_cr: 1
   closed_bars_only: true
   # "fine" keeps Yahoo industry names (about 60-100 sectors); "broad" folds everything into NSE's 21 sectors
   sector_detail: fine
   rs_min: 94
   within_pct: 15
   near_high_pct: 10
-  min_group: 3
+  min_group: 2
   board: 7
   surging: 3
   lookups_per_run: 120
