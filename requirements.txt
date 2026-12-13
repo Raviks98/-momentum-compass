@@ -2,5 +2,6 @@ pandas>=2.2
 numpy>=1.26
 requests>=2.31
 pyyaml>=6.0
-yfinance>=0.2.40
+yfinance>=0.2.60
+curl_cffi>=0.7
 pytest>=8.0
