@@ -596,6 +596,19 @@ def main():
         print("benchmark probe (rows of daily data):", res)
     except Exception as ex:
         print("benchmark probe skipped:", ex)
+    try:
+        import overview
+        ov = overview.build(lframes, liquid, grp, board, dt.datetime.now(IST).strftime("%d %b %Y, %H:%M IST"))
+        ov["indices"] = overview.indices(yf)
+        S1 = setups.get("1d", {})
+        cnt = dict(leaders=int(df.front.sum()), triggers=len(S1.get("triggers", [])), setting=len(S1.get("setting_up", [])),
+                   compressed=len([r for r in S1.get("triggers", []) + S1.get("setting_up", []) if r.get("compressed")]),
+                   above50=int(round(df.above50.mean() * 100)), near=int(df.near.sum()))
+        ov["history"] = overview.history(OUT / "kpi_history.json", dt.datetime.now(IST), cnt)
+        dump("overview.json", ov)
+        print("overview: sectors", len(ov["sectors"]), "indices", len(ov["indices"]), "history", len(ov["history"]))
+    except Exception as ex:
+        print("overview skipped:", ex)
     strength = dict(rs={r.symbol: int(r.rs) for r in df.itertuples()},
                     front=sorted(df[df.front].symbol), gstatus={g["group"]: g["status"] for g in board})
     for tf in ("1d", "1w"):
