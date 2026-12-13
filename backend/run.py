@@ -20,6 +20,7 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
 HD = {"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9"}
 IND = {}
+YAHOO_DOWN = False  # set once Yahoo refuses sector lookups, so later calls skip them
 
 
 def _csv(url, ses=None):
@@ -55,6 +56,23 @@ def universe(mode="all"):
         src.append("nifty500")
     except Exception:
         pass
+    base = "https://niftyindices.com/IndexConstituent/"
+    extra_lists = CFG.get("industry_urls") or [base + n for n in (
+        "ind_niftytotalmarket_list.csv", "ind_niftymicrocap250_list.csv", "ind_niftysmallcap250list.csv",
+        "ind_niftymidcap150list.csv")]
+    got = {}
+    for u in extra_lists:
+        try:
+            n = 0
+            for r in _csv(u):
+                sy, ind = r.get("SYMBOL", ""), r.get("INDUSTRY", "")
+                if sy and ind and sy not in IND:
+                    IND[sy] = ind
+                    n += 1
+            got[u.rsplit("/", 1)[-1]] = n
+        except Exception:
+            got[u.rsplit("/", 1)[-1]] = "unreachable"
+    print("NSE industry lists, new stocks given a sector:", got)
     if mode == "all":
         try:
             n0 = len(syms)
@@ -150,19 +168,27 @@ def groups(syms, priority=()):
         if v not in NSE_NAMES:
             yc.setdefault(s, v)
     todo = [s for s in priority if s not in yc] + [s for s in syms if s not in yc and s not in priority]
-    tried = failed = got = 0
-    for s in todo[: L["lookups_per_run"]]:
+    global YAHOO_DOWN
+    tried = failed = got = run = 0
+    for s in ([] if YAHOO_DOWN else todo[: L["lookups_per_run"]]):
         tried += 1
         try:
             ind = yf.Ticker(s + ".NS").info.get("industry")
-            if ind:
-                yc[s] = ind
-                got += 1
         except Exception:
+            ind = None
+        if ind:
+            yc[s] = ind
+            got += 1
+            run = 0
+        else:
             failed += 1
+            run += 1
+            if run >= 8:  # Yahoo is refusing these lookups: stop wasting calls this run
+                YAHOO_DOWN = True
+                break
     try:
         import importlib.util
-        print("yahoo sector lookups: tried", tried, "named", got, "failed", failed, "| yfinance",
+        print("yahoo sector lookups: tried", tried, "named", got, "failed", failed, "stopped early" if YAHOO_DOWN else "", "| yfinance",
               getattr(yf, "__version__", "?"), "| curl_cffi", "yes" if importlib.util.find_spec("curl_cffi") else "no")
     except Exception:
         pass
