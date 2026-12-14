@@ -48,3 +48,14 @@ def test_small_daily_noise_is_not_treated_as_a_split():
     dly = pd.DataFrame(dict(close=noise, volume=1.0), index=pd.DatetimeIndex([d.date() for d in days]))
     y, n = df.adjust_to_daily(x, dly)
     assert n == 0 and float((y["close"] - x["close"]).abs().max()) == 0.0
+
+
+def test_repeated_daily_dates_do_not_break_the_adjustment():
+    days = pd.bdate_range("2026-01-05", periods=12)
+    ix = [pd.Timestamp(d.strftime("%Y-%m-%d") + " 09:15", tz="Asia/Kolkata") + pd.Timedelta(minutes=60 * k) for d in days for k in range(7)]
+    px = np.full(len(ix), 100.0)
+    x = pd.DataFrame(dict(open=px, high=px, low=px, close=px, volume=1000.0), index=pd.DatetimeIndex(ix))
+    idx = [d.date() for d in days] + [days[3].date()]
+    dly = pd.DataFrame(dict(close=np.full(len(idx), 100.0), volume=1.0), index=pd.DatetimeIndex(idx))
+    y, n = df.adjust_to_daily(x, dly)
+    assert n == 0 and len(y) == len(x)
