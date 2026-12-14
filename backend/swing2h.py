@@ -498,6 +498,13 @@ RECON = {"SANSERA": [("2025-09-17 15:15", "both"), ("2025-11-26 13:15", "Trading
                      ("2026-04-22 11:15", "this test only"), ("2026-06-24 11:15", "this test only"), ("2026-11-30 11:15", "TradingView only")]}
 
 
+# 2-hour bar volume and volume ratio read off the TradingView chart (SANSERA, labels added to the script), to check the repaired data against
+TV_KNOWN = {"2026-11-27 09:15": (42720, 0.81), "2026-11-27 15:15": (7429, 0.17), "2026-11-30 09:15": (90307, 2.11), "2026-11-30 11:15": (124739, 2.79),
+            "2026-11-30 13:15": (125234, 2.77), "2026-11-30 15:15": (30238, 0.69), "2026-06-24 09:15": (117378, 1.45), "2026-06-24 11:15": (142772, 1.71),
+            "2026-06-24 13:15": (147738, 1.75), "2026-06-24 15:15": (50325, 0.60), "2026-04-22 09:15": (417573, 6.09), "2026-04-22 11:15": (137388, 1.93),
+            "2026-04-22 13:15": (177650, 2.41), "2026-04-22 15:15": (46274, 0.63), "2026-04-21 15:15": (11898, 0.19)}
+
+
 def recon(hourly, idx, P):
     """For each listed bar: the 2-hour bar, every number the rules look at, which rule fails, and Yahoo's raw hourly bars that day."""
     out = {}
@@ -533,7 +540,7 @@ def recon(hourly, idx, P):
                     "trend (fast above slow, slow rising)": bool(pp["trend"][t]),
                     "close above prior 20-bar high": bool(pp["c"][t] > hh),
                     "bullish, body at least %g%%" % P["body"]: bool(pp["body"][t] > 0 and pp["bodypct"][t] >= P["body"]),
-                    "sustained volume (2 of last 3 bars)": bool(((pp["vr0"][t] > vm) + (pp["vr1"][t] > vm) + (pp["vr2"][t] > vm * 0.8)) >= 2),
+                    "sustained volume (2 of last 3 bars)": bool(int(pp["vr0"][t] > vm) + int(pp["vr1"][t] > vm) + int(pp["vr2"][t] > vm * 0.8) >= 2),
                     "room above (fresh 60-bar high or 8%+ clear)": bool((((rm - pp["c"][t]) / pp["c"][t] * 100) if rm > pp["c"][t] else 100.0) >= P["space_pct"]),
                     "Nifty 500 above its 21 EMA": bool(pp["market"][t]),
                     "bar is not the 9:15 opener": bool(pp["nofirst"][t]),
@@ -548,15 +555,85 @@ def recon(hourly, idx, P):
                             vol_x_prev2=round(float(pp["vr2"][t]), 2), vol_avg50=int(pp["v"][t] / pp["vr0"][t]) if pp["vr0"][t] else None),
                 nifty500=dict(close=round(float(iser.get(t0, np.nan)), 1), ema21=round(float(iema.get(t0, np.nan)), 1)),
                 yahoo_hourly=raw))
+        cmp_ = []
+        for ts, (tv_vol, tv_x) in TV_KNOWN.items():
+            w = np.where(pp["ix"] == pd.Timestamp(ts, tz=IST))[0]
+            if sym == "SANSERA" and len(w):
+                t = int(w[0])
+                cmp_.append(dict(bar=ts, tv_vol=tv_vol, tv_x=tv_x, our_vol=int(pp["v"][t]), our_x=round(float(pp["vr0"][t]), 2)))
+        print("\n######## SANSERA volume: TradingView vs repaired Yahoo data (2-hour bars)")
+        print(f"{'bar':<18} {'TV vol':>9} {'our vol':>9} {'TV x':>6} {'our x':>6}")
+        for r_ in cmp_:
+            print(f"{r_['bar']:<18} {r_['tv_vol']:>9} {r_['our_vol']:>9} {r_['tv_x']:>6} {r_['our_x']:>6}")
+        res.append(dict(volume_vs_tradingview=cmp_))
         out[sym] = res
         print("\n######## RECONCILE", sym, "(your settings)")
         for r in res:
+            if "volume_vs_tradingview" in r:
+                continue
             if "error" in r:
                 print(r["bar"], r["error"])
                 continue
             print(f"{r['bar']}  TradingView-vs-test: {r['who']:<17} test signal: {r['this_test_signal']}  fails: {r['fails'] or 'nothing'}")
             print("    2H bar", r["bar2h"], "| values", r["values"], "| Nifty500", r["nifty500"])
     return out
+
+
+
+# ---------------------------------------------------------------- opening-hour volume repair
+def fetch_daily_volume(syms, days=725):
+    """Total traded volume per day from Yahoo's daily bars (these are complete even when the 9:15 hourly bar is not)."""
+    import yfinance as yf
+    now = pd.Timestamp.now(tz=IST)
+    end = now.normalize() + pd.Timedelta(days=1)
+    start = end - pd.Timedelta(days=days)
+    out = {}
+    for i in range(0, len(syms), 40):
+        part = syms[i:i + 40]
+        d = None
+        for _ in range(2):
+            try:
+                d = yf.download([x + ".NS" for x in part], start=start.strftime("%Y-%m-%d"), end=end.strftime("%Y-%m-%d"),
+                                interval="1d", auto_adjust=False, group_by="ticker", progress=False, threads=True)
+                break
+            except Exception:
+                time.sleep(3)
+        if d is None:
+            continue
+        for sym in part:
+            try:
+                v = d[sym + ".NS"]["Volume"].dropna()
+                v.index = [pd.Timestamp(t).date() for t in v.index]
+                if len(v):
+                    out[sym] = v.astype(float)
+            except Exception:
+                pass
+        if (i // 40) % 10 == 0:
+            print("daily volume:", len(out), "stocks so far,", min(i + 40, len(syms)), "of", len(syms), "asked", flush=True)
+        time.sleep(0.3)
+    return out
+
+
+def fix_open_volume(x, dv):
+    """Yahoo often returns 0 volume for the 9:15 hourly bar. The day's real total minus the other hourly bars gives it back.
+    Only bars showing exactly 0 are touched. Returns the repaired frame, how many bars were repaired, and the 9:15 bars seen per month."""
+    ix = x.index.tz_localize(IST) if x.index.tz is None else x.index.tz_convert(IST)
+    day = np.asarray(ix.date)
+    v = x["volume"].to_numpy(float).copy()
+    first = np.asarray(ix.hour) == 9
+    others = pd.Series(v).groupby(day).transform("sum").to_numpy()
+    tot = pd.Series(day).map(dv).to_numpy(float) if dv is not None else np.full(len(v), np.nan)
+    need = first & (v == 0) & np.isfinite(tot) & (tot > others)
+    v[need] = (tot - others)[need]
+    months = pd.Series(np.asarray([f"{d.year}-{d.month:02d}" for d in day]))
+    seen = {}
+    for m, z in zip(months[first], (x["volume"].to_numpy(float) == 0)[first]):
+        a = seen.setdefault(m, [0, 0])
+        a[0] += int(z)
+        a[1] += 1
+    y = x.copy()
+    y["volume"] = v
+    return y, int(need.sum()), seen
 
 
 
@@ -629,6 +706,22 @@ def main():
     import run
     syms = run.universe("all")
     hourly = fetch_hourly(syms)
+    dvol = fetch_daily_volume(list(hourly))
+    zero_by_month, fixed_bars, n_first = {}, 0, 0
+    for sy in list(hourly):
+        try:
+            hourly[sy], nf, seen = fix_open_volume(hourly[sy], dvol.get(sy))
+            fixed_bars += nf
+            for m, (z, n_) in seen.items():
+                a = zero_by_month.setdefault(m, [0, 0])
+                a[0] += z
+                a[1] += n_
+        except Exception as e:
+            print("volume repair skipped for", sy, e)
+    print("opening-hour volume repaired on", fixed_bars, "bars; share of 9:15 hourly bars with 0 volume by month (before repair):")
+    for m in sorted(zero_by_month):
+        z, n_ = zero_by_month[m]
+        print(" ", m, f"{z}/{n_} = {z / max(n_, 1) * 100:.0f}%")
     tk, idx = fetch_index()
     mk_tv = market_gate(idx, False) if idx is not None else None
     mk_mg = market_gate(idx, True) if idx is not None else None
@@ -654,7 +747,8 @@ def main():
             print("skip", s, e)
     first = min(p["ix"][0] for p in preps_tv.values()) if preps_tv else None
     last = max(p["ix"][-1] for p in preps_tv.values()) if preps_tv else None
-    meta = dict(stocks=len(preps_tv), asked=len(syms), first=str(first)[:10], last=str(last)[:10], index=tk, cost_pct=COST)
+    meta = dict(stocks=len(preps_tv), asked=len(syms), first=str(first)[:10], last=str(last)[:10], index=tk, cost_pct=COST,
+                open_volume_repaired=fixed_bars, open_hour_zero_share_by_month={m: round(z / max(n_, 1), 3) for m, (z, n_) in sorted(zero_by_month.items())})
     print("data:", meta)
     base, sections, skipped = report(preps_tv, preps_mg, P0, "Script defaults")
     ubase, usections, uskipped = report(preps_tv, preps_mg, P_USER, "Your TradingView settings (volume 2x, body 70%, no gap check, no daily check, no session filter)")
