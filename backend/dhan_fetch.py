@@ -148,7 +148,8 @@ def daily(sec_id, segment="NSE_EQ", instrument="EQUITY", end=None):
     if day is None:
         return None
     f.index = day
-    return f[["close", "volume"]].astype(float)
+    f = f[["close", "volume"]].astype(float)
+    return f[~f.index.duplicated(keep="last")].sort_index()
 
 
 def adjust_to_daily(x, dly, tol=0.05):
@@ -161,6 +162,7 @@ def adjust_to_daily(x, dly, tol=0.05):
         return x, 0
     day = pd.DatetimeIndex(np.asarray(x.index.date))
     last = x["close"].groupby(day).last()
+    dly = dly[~dly.index.duplicated(keep="last")]
     dc = dly["close"].reindex(last.index)
     r = (dc / last).replace([np.inf, -np.inf], np.nan)
     r = r.where((r > 0.05) & (r < 20))
@@ -255,14 +257,25 @@ def main():
 
         def work(it):
             s, i = it
-            x = intraday(i)
-            if x is None or len(x) < 300:
+            try:
+                x = intraday(i)
+                if x is None or len(x) < 300:
+                    return s, None, 0
+                try:
+                    x, n = adjust_to_daily(x, daily(i))
+                except TokenError:
+                    raise
+                except Exception as ex2:  # a problem in the price adjustment must not lose the stock
+                    print(f"  adjustment skipped for {s}: {ex2}", flush=True)
+                    n = 0
+                if n:
+                    print(f"  adjusted {s}: {n} days, factors {adjust_to_daily.last[0]:.2f} to {adjust_to_daily.last[1]:.2f}", flush=True)
+                return s, x, n
+            except TokenError:
+                raise
+            except Exception as ex:
+                print(f"  skipped {s}: {ex}", flush=True)
                 return s, None, 0
-            d = daily(i)
-            x, n = adjust_to_daily(x, d)
-            if n:
-                print(f"  adjusted {s}: {n} days, factors {adjust_to_daily.last[0]:.2f} to {adjust_to_daily.last[1]:.2f}", flush=True)
-            return s, x, n
 
         with ThreadPoolExecutor(4) as ex:
             for k, (s, x, n) in enumerate(ex.map(work, items), 1):
