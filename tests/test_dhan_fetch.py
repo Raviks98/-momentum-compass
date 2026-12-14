@@ -37,3 +37,14 @@ def test_unadjusted_split_is_scaled_to_the_daily_close():
     y, n = df.adjust_to_daily(x, dly)
     assert n == 5 and abs(y["close"].iloc[0] - 100.0) < 1e-6 and abs(y["volume"].iloc[0] - 2000.0) < 1e-6
     assert abs(y["close"].iloc[-1] - 100.0) < 1e-6
+
+
+def test_small_daily_noise_is_not_treated_as_a_split():
+    days = pd.bdate_range("2026-01-05", periods=40)
+    ix = [pd.Timestamp(d.strftime("%Y-%m-%d") + " 09:15", tz="Asia/Kolkata") + pd.Timedelta(minutes=60 * k) for d in days for k in range(7)]
+    px = np.full(len(ix), 100.0)
+    x = pd.DataFrame(dict(open=px, high=px, low=px, close=px, volume=1000.0), index=pd.DatetimeIndex(ix))
+    noise = 100.0 * (1 + np.random.default_rng(0).normal(0, 0.03, len(days)))  # the daily close differs from the last hourly close by about 3%
+    dly = pd.DataFrame(dict(close=noise, volume=1.0), index=pd.DatetimeIndex([d.date() for d in days]))
+    y, n = df.adjust_to_daily(x, dly)
+    assert n == 0 and float((y["close"] - x["close"]).abs().max()) == 0.0
