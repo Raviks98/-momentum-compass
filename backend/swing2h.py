@@ -492,6 +492,74 @@ def lab(preps):
 
 
 
+# ---------------------------------------------------------------- reconcile with TradingView
+# Signal bars (start time, IST) where a TradingView trade list and this test disagreed, plus two where they agreed.
+RECON = {"SANSERA": [("2025-09-17 15:15", "both"), ("2025-11-26 13:15", "TradingView only"), ("2026-01-01 15:15", "both"),
+                     ("2026-04-22 11:15", "this test only"), ("2026-06-24 11:15", "this test only"), ("2026-11-30 11:15", "TradingView only")]}
+
+
+def recon(hourly, idx, P):
+    """For each listed bar: the 2-hour bar, every number the rules look at, which rule fails, and Yahoo's raw hourly bars that day."""
+    out = {}
+    if idx is None:
+        return out
+    ic = to_2h(idx, False)["close"].to_numpy(float)
+    iser = pd.Series(ic, index=to_2h(idx, False).index)
+    iema = pd.Series(ema(ic, 21), index=iser.index)
+    mk = market_gate(idx, False)
+    for sym, bars in RECON.items():
+        if sym not in hourly:
+            out[sym] = dict(error="no hourly data for " + sym)
+            continue
+        pp = prep(hourly[sym], mk, False)
+        if pp is None:
+            out[sym] = dict(error="too little data")
+            continue
+        sig = set(signal_index(pp, P).tolist())
+        hx = hourly[sym].copy()
+        hx.index = hx.index.tz_localize(IST) if hx.index.tz is None else hx.index.tz_convert(IST)
+        res = []
+        for ts, who in bars:
+            t0 = pd.Timestamp(ts, tz=IST)
+            where = np.where(pp["ix"] == t0)[0]
+            if not len(where):
+                res.append(dict(bar=ts, who=who, error="bar not found in Yahoo data"))
+                continue
+            t = int(where[0])
+            with np.errstate(all="ignore"):
+                hh, rm = rollmax(pp, P["lookback"])[t], rollmax(pp, P["space_lb"])[t]
+                vm = P["vol_min"]
+                checks = {
+                    "trend (fast above slow, slow rising)": bool(pp["trend"][t]),
+                    "close above prior 20-bar high": bool(pp["c"][t] > hh),
+                    "bullish, body at least %g%%" % P["body"]: bool(pp["body"][t] > 0 and pp["bodypct"][t] >= P["body"]),
+                    "sustained volume (2 of last 3 bars)": bool(((pp["vr0"][t] > vm) + (pp["vr1"][t] > vm) + (pp["vr2"][t] > vm * 0.8)) >= 2),
+                    "room above (fresh 60-bar high or 8%+ clear)": bool((((rm - pp["c"][t]) / pp["c"][t] * 100) if rm > pp["c"][t] else 100.0) >= P["space_pct"]),
+                    "Nifty 500 above its 21 EMA": bool(pp["market"][t]),
+                    "bar is not the 9:15 opener": bool(pp["nofirst"][t]),
+                }
+            day = hx[np.asarray(hx.index.date) == t0.date()]
+            raw = [[i.strftime("%H:%M"), round(float(r.open), 2), round(float(r.high), 2), round(float(r.low), 2), round(float(r.close), 2), int(r.volume)] for i, r in day.iterrows()]
+            res.append(dict(
+                bar=ts, who=who, this_test_signal=t in sig, fails=[k for k, v in checks.items() if not v], checks=checks,
+                bar2h=dict(o=round(pp["o"][t], 2), h=round(pp["h"][t], 2), l=round(pp["l"][t], 2), c=round(pp["c"][t], 2), vol=int(pp["v"][t])),
+                values=dict(fast=round(float(pp["fast"][t]), 2), slow=round(float(pp["slow"][t]), 2), prior20_high=round(float(hh), 2), prior60_high=round(float(rm), 2),
+                            body_pct=round(float(pp["bodypct"][t]), 1), vol_x_this=round(float(pp["vr0"][t]), 2), vol_x_prev=round(float(pp["vr1"][t]), 2),
+                            vol_x_prev2=round(float(pp["vr2"][t]), 2), vol_avg50=int(pp["v"][t] / pp["vr0"][t]) if pp["vr0"][t] else None),
+                nifty500=dict(close=round(float(iser.get(t0, np.nan)), 1), ema21=round(float(iema.get(t0, np.nan)), 1)),
+                yahoo_hourly=raw))
+        out[sym] = res
+        print("\n######## RECONCILE", sym, "(your settings)")
+        for r in res:
+            if "error" in r:
+                print(r["bar"], r["error"])
+                continue
+            print(f"{r['bar']}  TradingView-vs-test: {r['who']:<17} test signal: {r['this_test_signal']}  fails: {r['fails'] or 'nothing'}")
+            print("    2H bar", r["bar2h"], "| values", r["values"], "| Nifty500", r["nifty500"])
+    return out
+
+
+
 # ---------------------------------------------------------------- data
 def fetch_hourly(syms, days=725):
     import yfinance as yf
@@ -566,6 +634,12 @@ def main():
     mk_mg = market_gate(idx, True) if idx is not None else None
     if idx is None:
         print("WARNING: no index data, the Nifty 500 check is switched off")
+    try:
+        reconres = recon(hourly, idx, P_USER)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        reconres = dict(error=str(e))
     ctx = build_ctx(hourly)
     preps_tv, preps_mg = {}, {}
     for s, x in hourly.items():
@@ -599,7 +673,7 @@ def main():
                f"'net' columns subtract {COST}% of the trade value for costs and slippage.",
                "avgR / PF are per trade, in units of the risk taken. 2R% = share of trades whose first half reached the target."],
         sections=[dict(title=t, rows=r) for t, r in sections],
-        lab=labres, user=dict(settings=P_USER, skipped_open_below_stop=uskipped, sections=[dict(title=t, rows=r) for t, r in usections])), default=str))
+        lab=labres, recon=reconres, user=dict(settings=P_USER, skipped_open_below_stop=uskipped, sections=[dict(title=t, rows=r) for t, r in usections])), default=str))
     cols = ["sym", "signal", "entry", "stop", "target", "R", "hit", "bars", "open", "risk_pct", "vol_x", "room_pct", "avg_gap", "body_pct", "value_cr", "exit"]
     (OUT / "swing2h_trades.json").write_text(json.dumps(dict(generated=gen, cols=cols, rows=jsonable(sorted(base, key=lambda r: r["st"])),
                                                        user_rows=jsonable(sorted(ubase, key=lambda r: r["st"])))))
