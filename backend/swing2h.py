@@ -22,6 +22,7 @@ COST = 0.20  # percent of the trade value, buy plus sell together (taxes, broker
 P0 = dict(fast=9, slow=21, vol_len=50, vol_min=1.5, vol_max=15.0, lookback=20, body=50.0,
           space_on=True, space_pct=8.0, space_lb=60, sep_on=True, sep_pct=1.5,
           sustained=True, daily_on=True, mkt_on=True, session=True, skip_first=True, rr=2.0)
+P_USER = dict(P0, vol_min=2.0, body=70.0, sep_on=False, daily_on=False, session=False)  # the settings in the TradingView screenshots
 WARM = 100  # bars to skip at the start so every average is settled
 
 
@@ -258,19 +259,20 @@ def jsonable(rows):
     return out
 
 
-def report(preps_tv, preps_merged, meta):
+def report(preps_tv, preps_merged, P0, name):
     sections = []
     base, skipped = run_all(preps_tv, P0)
     cut = None
     if base:
         ts = sorted(r["st"] for r in base)
         cut = ts[int(len(ts) * 0.6)]
-    sections.append(("Headline: the script as written (TradingView-style 2-hour bars)", [
+    sections.append(("Headline (TradingView-style 2-hour bars)", [
         row("All trades", base),
         row("Earlier 60% of the period", [r for r in base if cut is not None and r["st"] < cut]),
         row("Later 40% of the period", [r for r in base if cut is not None and r["st"] >= cut]),
         row("Signal bar 11:15 (entered at 13:15)", [r for r in base if r["hr"] == 11]),
         row("Signal bar 13:15 (entered at 15:15)", [r for r in base if r["hr"] == 13]),
+        row("Signal bar 15:15 (entered next day at 9:15)", [r for r in base if r["hr"] == 15]),
     ]))
     years = sorted({r["st"].year for r in base})
     sections.append(("By year", [row(str(y), [r for r in base if r["st"].year == y]) for y in years]))
@@ -284,22 +286,30 @@ def report(preps_tv, preps_merged, meta):
         m, _ = run_all(preps_merged, P0)
         sections.append(("Bar style: 15:15 piece merged into the 13:15 bar (dashboard 2H style)", [row("All trades", m)]))
 
-    ab = [("Script as written", {}),
+    def todo(lst):  # settings that are already the same as the base are left out
+        return [x for x in lst if not all(P0.get(k) == v for k, v in x[1].items())]
+
+    ab = [("As set", {}),
           ("Without the daily trend check", dict(daily_on=False)),
+          ("With the daily trend check", dict(daily_on=True)),
           ("Without the Nifty 500 check", dict(mkt_on=False)),
           ("Without both market checks", dict(daily_on=False, mkt_on=False)),
           ("Without the room-above check", dict(space_on=False)),
           ("Without the average-gap check", dict(sep_on=False)),
-          ("Volume: one bar only (1.5x to 15x)", dict(sustained=False)),
+          ("With the average-gap check (1.5%)", dict(sep_on=True)),
+          ("Volume: one bar only", dict(sustained=False)),
           ("Only breakout + candle + trend + volume", dict(daily_on=False, mkt_on=False, space_on=False, sep_on=False)),
+          ("Only signals from the 11:15 and 13:15 bars (session filter on)", dict(session=True)),
           ("Allow the 9:15 bar too", dict(skip_first=False))]
-    sections.append(("What each check adds (drop one at a time)", [row(n, run_all(preps_tv, {**P0, **o})[0]) for n, o in ab]))
+    ab = [("As set", {})] + todo(ab[1:])
+    sections.append(("What each check adds (one change at a time)", [row(n, run_all(preps_tv, {**P0, **o})[0]) for n, o in ab]))
     sw = [("Breakout lookback 10", dict(lookback=10)), ("Breakout lookback 30", dict(lookback=30)), ("Breakout lookback 40", dict(lookback=40)),
           ("Volume multiple 1.0", dict(vol_min=1.0)), ("Volume multiple 2.0", dict(vol_min=2.0)), ("Volume multiple 3.0", dict(vol_min=3.0)),
           ("Body at least 40%", dict(body=40.0)), ("Body at least 60%", dict(body=60.0)), ("Body at least 70%", dict(body=70.0)),
           ("Room above at least 5%", dict(space_pct=5.0)), ("Room above at least 12%", dict(space_pct=12.0)),
           ("Average gap at least 0.5%", dict(sep_pct=0.5)), ("Average gap at least 3%", dict(sep_pct=3.0))]
-    sections.append(("Settings sweep (one change at a time, everything else as written)", [row(n, run_all(preps_tv, {**P0, **o})[0]) for n, o in sw]))
+    sw = todo(sw)
+    sections.append(("Settings sweep (one change at a time, everything else as set)", [row(n, run_all(preps_tv, {**P0, **o})[0]) for n, o in sw]))
     ex = [("Half at 2R, runner trails the candle low (script)", {}, dict(frac=0.5)),
           ("All out at 2R", {}, dict(frac=1.0)),
           ("All out at 1.5R", dict(rr=1.5), dict(frac=1.0)),
@@ -309,6 +319,22 @@ def report(preps_tv, preps_merged, meta):
           ("No target, trail the candle low from the start", {}, dict(frac=0.0, trail_always=True))]
     sections.append(("Exit styles on the same entries", [row(n, run_all(preps_tv, {**P0, **o}, **k)[0]) for n, o, k in ex]))
 
+    # stock and stop filters applied afterwards on two exit styles (an approximation: skipped trades would have freed the position)
+    filt = [("No extra filter", lambda r: True), ("Stock trades 5 cr or more a day", lambda r: r["val"] >= 5),
+            ("Stop under 5% away", lambda r: r["rp"] < 5), ("Both", lambda r: r["val"] >= 5 and r["rp"] < 5),
+            ("Both, and volume under 4x", lambda r: r["val"] >= 5 and r["rp"] < 5 and r["vr"] < 4)]
+    for nm, kw in (("script exit", dict(frac=0.5)), ("trail the candle low from the start", dict(frac=0.0, trail_always=True))):
+        rr_, _ = run_all(preps_tv, P0, **kw)
+        c2 = sorted(r["st"] for r in rr_)
+        cut2 = c2[int(len(c2) * 0.6)] if c2 else None
+        out = []
+        for fn, f in filt:
+            x = [r for r in rr_ if f(r)]
+            out.append(row(fn, x))
+            out.append(row("   later 40% only", [r for r in x if cut2 is not None and r["st"] >= cut2]))
+        sections.append(("Stock and stop filters on top, " + nm, out))
+
+    print("\n######## " + name)
     print(HEAD)
     for title, rows in sections:
         print("\n== " + title)
@@ -406,7 +432,8 @@ def main():
     last = max(p["ix"][-1] for p in preps_tv.values()) if preps_tv else None
     meta = dict(stocks=len(preps_tv), asked=len(syms), first=str(first)[:10], last=str(last)[:10], index=tk, cost_pct=COST)
     print("data:", meta)
-    base, sections, skipped = report(preps_tv, preps_mg, meta)
+    base, sections, skipped = report(preps_tv, preps_mg, P0, "Script defaults")
+    ubase, usections, uskipped = report(preps_tv, preps_mg, P_USER, "Your TradingView settings (volume 2x, body 70%, no gap check, no daily check, no session filter)")
     OUT.mkdir(parents=True, exist_ok=True)
     gen = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     (OUT / "swing2h_bt.json").write_text(json.dumps(dict(
@@ -415,10 +442,12 @@ def main():
                "If a bar touches both the stop and the target, the stop counts first.",
                f"'net' columns subtract {COST}% of the trade value for costs and slippage.",
                "avgR / PF are per trade, in units of the risk taken. 2R% = share of trades whose first half reached the target."],
-        sections=[dict(title=t, rows=r) for t, r in sections]), default=str))
+        sections=[dict(title=t, rows=r) for t, r in sections],
+        user=dict(settings=P_USER, skipped_open_below_stop=uskipped, sections=[dict(title=t, rows=r) for t, r in usections])), default=str))
     cols = ["sym", "signal", "entry", "stop", "target", "R", "hit", "bars", "open", "risk_pct", "vol_x", "room_pct", "avg_gap", "body_pct", "value_cr", "exit"]
-    (OUT / "swing2h_trades.json").write_text(json.dumps(dict(generated=gen, cols=cols, rows=jsonable(sorted(base, key=lambda r: r["st"])))))
-    print("saved", len(base), "trades")
+    (OUT / "swing2h_trades.json").write_text(json.dumps(dict(generated=gen, cols=cols, rows=jsonable(sorted(base, key=lambda r: r["st"])),
+                                                       user_rows=jsonable(sorted(ubase, key=lambda r: r["st"])))))
+    print("saved", len(base), "trades;", len(ubase), "trades with your settings")
 
 
 if __name__ == "__main__":
