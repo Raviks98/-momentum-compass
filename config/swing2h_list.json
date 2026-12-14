@@ -1,0 +1,560 @@
+{
+ "generated": "14 Dec 2026",
+ "rule": "Swing Master test on your TradingView settings, about two years of 2-hour bars: at least 3 closed trades, win rate above 50% and profit factor above 2",
+ "note": "Chosen from past results with few trades per stock. Past results do not promise future results.",
+ "symbols": [
+  {
+   "symbol": "WELCORP",
+   "trades": 5,
+   "win": 100.0,
+   "pf": null,
+   "avg_r": 2.51
+  },
+  {
+   "symbol": "NATIONALUM",
+   "trades": 4,
+   "win": 100.0,
+   "pf": null,
+   "avg_r": 2.04
+  },
+  {
+   "symbol": "KIRLOSENG",
+   "trades": 3,
+   "win": 100.0,
+   "pf": null,
+   "avg_r": 1.93
+  },
+  {
+   "symbol": "LAURUSLABS",
+   "trades": 3,
+   "win": 100.0,
+   "pf": null,
+   "avg_r": 2.03
+  },
+  {
+   "symbol": "MANAKALUCO",
+   "trades": 3,
+   "win": 100.0,
+   "pf": null,
+   "avg_r": 2.14
+  },
+  {
+   "symbol": "MENONBE",
+   "trades": 3,
+   "win": 100.0,
+   "pf": null,
+   "avg_r": 1.83
+  },
+  {
+   "symbol": "SHREEJISPG",
+   "trades": 3,
+   "win": 100.0,
+   "pf": null,
+   "avg_r": 2.07
+  },
+  {
+   "symbol": "SHREEPUSHK",
+   "trades": 3,
+   "win": 100.0,
+   "pf": null,
+   "avg_r": 2.2
+  },
+  {
+   "symbol": "GABRIEL",
+   "trades": 6,
+   "win": 66.7,
+   "pf": 7.83,
+   "avg_r": 1.14
+  },
+  {
+   "symbol": "TANLA",
+   "trades": 5,
+   "win": 80.0,
+   "pf": 7.66,
+   "avg_r": 1.33
+  },
+  {
+   "symbol": "DELTACORP",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 7.51,
+   "avg_r": 2.17
+  },
+  {
+   "symbol": "DIACABS",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 7.44,
+   "avg_r": 1.61
+  },
+  {
+   "symbol": "SIGIND",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 7.41,
+   "avg_r": 1.6
+  },
+  {
+   "symbol": "INDNIPPON",
+   "trades": 5,
+   "win": 80.0,
+   "pf": 7.16,
+   "avg_r": 1.23
+  },
+  {
+   "symbol": "POONAWALLA",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.93,
+   "avg_r": 1.48
+  },
+  {
+   "symbol": "SBIN",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.33,
+   "avg_r": 1.33
+  },
+  {
+   "symbol": "DCBBANK",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.13,
+   "avg_r": 1.28
+  },
+  {
+   "symbol": "RPEL",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 6.06,
+   "avg_r": 1.69
+  },
+  {
+   "symbol": "LTF",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.03,
+   "avg_r": 1.26
+  },
+  {
+   "symbol": "BLSE",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.93,
+   "avg_r": 1.23
+  },
+  {
+   "symbol": "MFSL",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.92,
+   "avg_r": 1.23
+  },
+  {
+   "symbol": "HFCL",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.82,
+   "avg_r": 1.2
+  },
+  {
+   "symbol": "DYCL",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.74,
+   "avg_r": 1.18
+  },
+  {
+   "symbol": "JGCHEM",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 5.74,
+   "avg_r": 1.58
+  },
+  {
+   "symbol": "TATASTEEL",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.68,
+   "avg_r": 1.17
+  },
+  {
+   "symbol": "SBICARD",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 5.58,
+   "avg_r": 1.53
+  },
+  {
+   "symbol": "OLAELEC",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.53,
+   "avg_r": 1.13
+  },
+  {
+   "symbol": "UNIONBANK",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 5.08,
+   "avg_r": 1.36
+  },
+  {
+   "symbol": "M&MFIN",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.8,
+   "avg_r": 1.27
+  },
+  {
+   "symbol": "VBL",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.48,
+   "avg_r": 1.16
+  },
+  {
+   "symbol": "TOTAL",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.35,
+   "avg_r": 1.12
+  },
+  {
+   "symbol": "TRENT",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.35,
+   "avg_r": 1.12
+  },
+  {
+   "symbol": "PVP",
+   "trades": 7,
+   "win": 57.1,
+   "pf": 4.34,
+   "avg_r": 1.47
+  },
+  {
+   "symbol": "KSCL",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.34,
+   "avg_r": 1.11
+  },
+  {
+   "symbol": "SKYGOLD",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.26,
+   "avg_r": 1.09
+  },
+  {
+   "symbol": "SMSPHARMA",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.25,
+   "avg_r": 1.08
+  },
+  {
+   "symbol": "FLUOROCHEM",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.22,
+   "avg_r": 1.07
+  },
+  {
+   "symbol": "PARAS",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.16,
+   "avg_r": 1.05
+  },
+  {
+   "symbol": "ORIENTHOT",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.11,
+   "avg_r": 1.04
+  },
+  {
+   "symbol": "TCS",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.06,
+   "avg_r": 1.02
+  },
+  {
+   "symbol": "MOTILALOFS",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 4.05,
+   "avg_r": 1.02
+  },
+  {
+   "symbol": "STAR",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.99,
+   "avg_r": 1.0
+  },
+  {
+   "symbol": "ADFFOODS",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.97,
+   "avg_r": 0.99
+  },
+  {
+   "symbol": "TATAELXSI",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.97,
+   "avg_r": 0.99
+  },
+  {
+   "symbol": "IMFA",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.92,
+   "avg_r": 0.97
+  },
+  {
+   "symbol": "PRIVISCL",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.92,
+   "avg_r": 0.97
+  },
+  {
+   "symbol": "AUROPHARMA",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.91,
+   "avg_r": 0.97
+  },
+  {
+   "symbol": "CYBERTECH",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.89,
+   "avg_r": 0.96
+  },
+  {
+   "symbol": "MANAPPURAM",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.86,
+   "avg_r": 0.95
+  },
+  {
+   "symbol": "SHARDACROP",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.82,
+   "avg_r": 0.94
+  },
+  {
+   "symbol": "GANESHBE",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.81,
+   "avg_r": 0.94
+  },
+  {
+   "symbol": "SAIL",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.8,
+   "avg_r": 0.93
+  },
+  {
+   "symbol": "ATALREAL",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.78,
+   "avg_r": 0.93
+  },
+  {
+   "symbol": "IDBI",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.72,
+   "avg_r": 0.91
+  },
+  {
+   "symbol": "KRISHANA",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.72,
+   "avg_r": 0.9
+  },
+  {
+   "symbol": "CONCOR",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.7,
+   "avg_r": 0.9
+  },
+  {
+   "symbol": "ACUTAAS",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.6,
+   "avg_r": 0.87
+  },
+  {
+   "symbol": "CAMLINFINE",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.6,
+   "avg_r": 0.96
+  },
+  {
+   "symbol": "AKUMS",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.57,
+   "avg_r": 0.86
+  },
+  {
+   "symbol": "KARURVYSYA",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.55,
+   "avg_r": 1.02
+  },
+  {
+   "symbol": "LUMAXTECH",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.49,
+   "avg_r": 0.83
+  },
+  {
+   "symbol": "DCMSHRIRAM",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.48,
+   "avg_r": 0.83
+  },
+  {
+   "symbol": "BHEL",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.47,
+   "avg_r": 0.99
+  },
+  {
+   "symbol": "MUFTI",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.39,
+   "avg_r": 0.8
+  },
+  {
+   "symbol": "BIRLACABLE",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.35,
+   "avg_r": 0.94
+  },
+  {
+   "symbol": "NDRAUTO",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.29,
+   "avg_r": 0.76
+  },
+  {
+   "symbol": "LGBBROSLTD",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.26,
+   "avg_r": 0.75
+  },
+  {
+   "symbol": "BLKASHYAP",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.23,
+   "avg_r": 0.74
+  },
+  {
+   "symbol": "FAZE3Q",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.19,
+   "avg_r": 0.73
+  },
+  {
+   "symbol": "KAJARIACER",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.15,
+   "avg_r": 0.92
+  },
+  {
+   "symbol": "GMRP&UI",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.11,
+   "avg_r": 0.7
+  },
+  {
+   "symbol": "EIDPARRY",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.09,
+   "avg_r": 0.83
+  },
+  {
+   "symbol": "ETERNAL",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 3.02,
+   "avg_r": 0.67
+  },
+  {
+   "symbol": "BEL",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.96,
+   "avg_r": 0.79
+  },
+  {
+   "symbol": "ADANIPOWER",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.94,
+   "avg_r": 0.87
+  },
+  {
+   "symbol": "DEEPAKFERT",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.89,
+   "avg_r": 0.76
+  },
+  {
+   "symbol": "MAHABANK",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.87,
+   "avg_r": 0.75
+  },
+  {
+   "symbol": "63MOONS",
+   "trades": 3,
+   "win": 66.7,
+   "pf": 2.54,
+   "avg_r": 0.51
+  },
+  {
+   "symbol": "BANKBARODA",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.41,
+   "avg_r": 0.61
+  }
+ ]
+}
