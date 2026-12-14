@@ -151,9 +151,12 @@ def daily(sec_id, segment="NSE_EQ", instrument="EQUITY", end=None):
     return f[["close", "volume"]].astype(float)
 
 
-def adjust_to_daily(x, dly, tol=0.02):
-    """If the intraday prices are not adjusted for splits and bonuses, scale each day to the adjusted daily close.
-    Returns (bars, number of days changed)."""
+def adjust_to_daily(x, dly, tol=0.05):
+    """If the intraday prices are not adjusted for splits and bonuses, scale the days before a corporate action.
+    The factor is the adjusted daily close divided by the last hourly close, smoothed over 9 days so that normal
+    small gaps between those two closes are ignored. Only lasting differences above 5% are corrected.
+    Returns (bars, number of days changed); the smallest and largest factor are kept in adjust_to_daily.last."""
+    adjust_to_daily.last = (1.0, 1.0)
     if dly is None or not len(x):
         return x, 0
     day = pd.DatetimeIndex(np.asarray(x.index.date))
@@ -161,9 +164,12 @@ def adjust_to_daily(x, dly, tol=0.02):
     dc = dly["close"].reindex(last.index)
     r = (dc / last).replace([np.inf, -np.inf], np.nan)
     r = r.where((r > 0.05) & (r < 20))
-    f = r.where((r - 1).abs() > tol, 1.0).fillna(1.0)
+    sm = r.rolling(9, center=True, min_periods=3).median()
+    f = sm.where((sm - 1).abs() > tol, 1.0).fillna(1.0)
     n = int((f != 1.0).sum())
     if n:
+        g = f[f != 1.0]
+        adjust_to_daily.last = (float(g.min()), float(g.max()))
         m = f.reindex(day).to_numpy()
         x = x.copy()
         for c in ("open", "high", "low", "close"):
@@ -254,6 +260,8 @@ def main():
                 return s, None, 0
             d = daily(i)
             x, n = adjust_to_daily(x, d)
+            if n:
+                print(f"  adjusted {s}: {n} days, factors {adjust_to_daily.last[0]:.2f} to {adjust_to_daily.last[1]:.2f}", flush=True)
             return s, x, n
 
         with ThreadPoolExecutor(4) as ex:
