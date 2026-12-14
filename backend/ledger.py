@@ -100,6 +100,34 @@ def half_at_one(o, h, l, c, j, entry, stop, t3, H):
     return "done", (0.5 + 0.5 * r) if hit else r
 
 
+def pine(o, h, l, c, j, stop, tp, H):
+    """Swing Master exit: buy at the next bar's open, half leaves at the 2R target, the rest trails the candle low."""
+    last = len(c) - 1
+    if j + 1 > last:
+        return "open", None, "open", 0, 0.0, 0.0
+    entry = o[j + 1]
+    risk = entry - stop
+    if not risk > 0:  # opened at or below the stop
+        return "done", None, "skip", 0, 0.0, 0.0
+    end = min(j + H, last)
+    sl, hit, r1, mfe, mae = stop, False, 0.0, 0.0, 0.0
+    for k in range(j + 1, end + 1):
+        mfe = max(mfe, (h[k] - entry) / risk)
+        mae = min(mae, (l[k] - entry) / risk)
+        if l[k] <= sl:
+            rest = (min(sl, o[k]) - entry) / risk
+            return "done", (0.5 * r1 + 0.5 * rest) if hit else rest, "target" if hit else "stop", k - j, mfe, mae
+        if not hit and h[k] >= tp:
+            r1 = (max(tp, o[k]) - entry) / risk
+            hit = True
+        if hit and l[k] > sl:
+            sl = l[k]
+    if j + H > last:
+        return "open", None, "open", last - j, mfe, mae
+    rest = (c[end] - entry) / risk
+    return "done", (0.5 * r1 + 0.5 * rest) if hit else rest, "timeout", end - j, mfe, mae
+
+
 def exits(a, j, entry, stop, t2, t3, H):
     """Result in R for each exit model. a = dict of numpy arrays (o,h,l,c,e9,e21)."""
     o, h, l, c = a["o"], a["h"], a["l"], a["c"]
@@ -154,6 +182,8 @@ def add(entries, tf, recs, stance, now):
             st=r["stop"], rk=r["risk"], t2=r["t2"], t3=r["t3"], rs=r.get("rs"), fr=bool(r.get("front")),
             gs=r.get("gstatus"), ms=stance, pr=r.get("pressure"), cp=bool(r.get("compressed")),
             qv=bool(r.get("quiet")), vx=r.get("vol_x"), ts=int(now.timestamp()), o="open", done=False))
+        if r.get("swing"):
+            entries[-1]["sw"] = True  # followed with the Swing Master exit
         n += 1
     return n
 
@@ -181,8 +211,15 @@ def settle(entries, tf, getd, H, now):
         if "_a" not in cache:
             cache["_a"] = {}
         a = cache["_a"].setdefault(s, arrays(d))
-        x = exits(a, int(j), e["e"], e["st"], e["t2"], e["t3"], H)
         net = lambda v: None if v is None else round(v, 2)
+        if e.get("sw"):
+            x = pine(a["o"], a["h"], a["l"], a["c"], int(j), e["st"], e["t2"], H)
+            e["o"], e["r"], e["nb"] = x[2], net(x[1]), x[3]
+            e["mf"], e["ma"] = round(x[4], 2), round(x[5], 2)
+            e["r3"] = e["rc"] = e["rd"] = e["re"] = None
+            e["done"] = x[0] != "open"
+            continue
+        x = exits(a, int(j), e["e"], e["st"], e["t2"], e["t3"], H)
         e["o"] = x["A"][0]
         e["r"] = net(x["A"][1])
         e["nb"], e["mf"], e["ma"] = x["A"][2], round(x["A"][3], 2), round(x["A"][4], 2)

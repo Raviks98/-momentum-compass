@@ -372,5 +372,15 @@ def main():
                "Past results do not promise future results. Small samples (under 30 trades) are not reliable."]))
 
 
+def swing_lab():
+    try:
+        import swing_live
+        swing_live.lab_summary()
+        print("2 hour Swing Master summary written")
+    except Exception as ex:
+        print("2 hour Swing Master summary skipped:", ex)
+
+
 if __name__ == "__main__":
     main()
+    swing_lab()

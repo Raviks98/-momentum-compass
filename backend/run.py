@@ -595,6 +595,46 @@ def enrich(S, strength, gstat):
             r["gstatus"] = gstat.get(r.get("group"), "Unclassified")
 
 
+def swing_two_hour(now):
+    """2-hour signals from the Swing Master rules, for the stocks in config/swing2h_list.json only."""
+    import swing_live
+    lst = swing_live.load_list()
+    info = {x["symbol"]: x for x in lst.get("symbols", [])}
+    syms = sorted(info)
+    hourly = fetch(syms, interval="60m", period="1y", min_len=400)
+    try:  # fill in the 9:15 hourly volume that Yahoo leaves at 0
+        daily = fetch(sorted(hourly), interval="1d", period="1y", min_len=10)
+        for s in list(hourly):
+            if s in daily:
+                dv = daily[s].volume.copy()
+                dv.index = [t.date() for t in dv.index]
+                hourly[s], _ = repair_open_volume(hourly[s], dv, now.date() if now.hour < 16 else None)
+    except Exception as ex:
+        print("2h: opening-hour volume repair skipped:", ex)
+    m15 = {}
+    try:
+        m15 = fetch(sorted(hourly), interval="15m", period="5d", min_len=5)
+    except Exception as ex:
+        print("2h: 15-minute volume fix skipped:", ex)
+    idx = None
+    for tk in ("^CRSLDX", "^NSEI"):
+        try:
+            d = yf.download(tk, period="1y", interval="60m", auto_adjust=False, progress=False)
+            if isinstance(d.columns, pd.MultiIndex):
+                d.columns = d.columns.get_level_values(0)
+            d = d.dropna(subset=["Close"])
+            d.columns = [str(c).lower() for c in d.columns]
+            d = swing_live.drop_forming(d[["open", "high", "low", "close", "volume"]], now)
+            if len(d) > 300:
+                idx = d
+                break
+        except Exception as ex:
+            print("2h: index", tk, "failed:", ex)
+    if idx is None:
+        raise RuntimeError("market index not available")
+    return swing_live.scan(hourly, idx, now, info, m15)
+
+
 def intraday():
     syms = set(universe("core"))
     strength, gstat, stance = {}, {}, "n/a"
@@ -623,21 +663,28 @@ def intraday():
         charts = {}
     for tf in ("2h", "15m"):
         c = CFG["tf"][tf]
-        if tf == "2h" and now.minute >= 20 and prev.get("2h"):
-            out["2h"] = prev["2h"]  # the 2-hour bars only change once an hour, so reuse the last result
-            continue
-        frames = fetch2h(syms, c) if tf == "2h" else fetch(syms, interval=c["interval"], period=c["period"],
-                                                            min_len=c["min_bars"], closed_minutes=c["minutes"])
         res, live = [], []
-        for s, d in frames.items():
-            x = evaluate(s, d, tf)
-            if x:
-                x["group"] = grp.get(s, "Unclassified")
-                res.append(x)
-            y = alive(s, d, tf)
-            if y:
-                y["group"] = grp.get(s, "Unclassified")
-                live.append(y)
+        if tf == "2h":
+            try:
+                res, live, frames = swing_two_hour(now)
+            except Exception as ex:
+                print("2h swing scan failed:", ex)
+                if prev.get("2h"):
+                    out["2h"] = prev["2h"]
+                continue
+            for x in res + live:
+                x["group"] = grp.get(x["symbol"], "Unclassified")
+        else:
+            frames = fetch(syms, interval=c["interval"], period=c["period"], min_len=c["min_bars"], closed_minutes=c["minutes"])
+            for s, d in frames.items():
+                x = evaluate(s, d, tf)
+                if x:
+                    x["group"] = grp.get(s, "Unclassified")
+                    res.append(x)
+                y = alive(s, d, tf)
+                if y:
+                    y["group"] = grp.get(s, "Unclassified")
+                    live.append(y)
         if tf == "15m":
             try:  # measure the usual volume-by-time-of-day curve; the daily and weekly scans use it to judge a bar that is still forming
                 pr = build_profile(frames)
@@ -649,7 +696,7 @@ def intraday():
         out[tf]["breakouts"] = sorted(live, key=lambda r: (r["age"], -r["now_r"]))
         enrich(out[tf], strength, gstat)
         try:
-            want = {r["symbol"] for k in ("triggers", "setting_up") for r in out[tf][k]}
+            want = {r["symbol"] for k in (("triggers", "setting_up", "breakouts") if tf == "2h" else ("triggers", "setting_up")) for r in out[tf][k]}
             charts[tf] = pack_intraday(frames, sorted(want), 100 if tf == "15m" else 80)
         except Exception as ex:
             print("intraday charts skipped:", ex)
