@@ -150,8 +150,111 @@ def two_hour(x):
     return agg.drop(columns="n")
 
 
+# ---- volume helpers ----------------------------------------------------------------------------------------------
+# Share of a normal day's volume traded by the end of each 15-minute bar (09:30 ... 15:30). Used until the intraday scan
+# has measured the real curve from every stock (it writes volume_profile.json). Started from four days of 15-minute data.
+PROFILE0 = [0.057, 0.116, 0.172, 0.218, 0.261, 0.296, 0.338, 0.371, 0.399, 0.432, 0.467, 0.502, 0.534, 0.564, 0.597,
+            0.627, 0.665, 0.685, 0.717, 0.75, 0.79, 0.818, 0.86, 0.918, 1.0]
+MIN_PACE = 0.35  # before this share of the day (or week) has passed, a projection is too noisy, so the raw volume is shown
+PACE_LAG_MIN = 5  # minutes: Yahoo's volume runs slightly behind the clock
+
+
+def repair_open_volume(x, dv, today=None):
+    """Yahoo often returns 0 volume for the 9:15 hourly bar. The day's total volume (from daily bars) minus the other hourly
+    bars gives it back. Only bars showing exactly 0 are touched, and today's bar is left alone while the day is still open."""
+    ix = x.index.tz_convert(IST) if x.index.tz is not None else x.index
+    day = np.asarray(ix.date)
+    v = x["volume"].to_numpy(float).copy()
+    first = np.asarray(ix.hour) == 9
+    others = pd.Series(v).groupby(day).transform("sum").to_numpy()
+    tot = pd.Series(day).map(dv[~dv.index.duplicated(keep="last")]).to_numpy(float)
+    need = first & (v == 0) & np.isfinite(tot) & (tot > others)
+    if today is not None:
+        need &= day != today
+    v[need] = (tot - others)[need]
+    y = x.copy()
+    y["volume"] = v
+    return y, int(need.sum())
+
+
+def slot_avg(d, i, n=20, minn=5):
+    """Average volume of the same time-of-day bar on the previous days (None when there is too little history)."""
+    idx = d.index
+    mod = (np.asarray(idx.hour) * 60 + np.asarray(idx.minute))
+    same = np.flatnonzero(mod[:i] == mod[i])[-n:]
+    if len(same) < minn:
+        return None
+    return float(d.volume.to_numpy()[same].mean())
+
+
+def build_profile(frames15):
+    """Median share of the day's volume traded by the end of each 15-minute bar, measured on complete days of every stock."""
+    cums = []
+    for d in frames15.values():
+        try:
+            ix = d.index.tz_convert(IST) if d.index.tz is not None else d.index
+            day = np.asarray(ix.date)
+            v = d.volume.to_numpy(float)
+            g = pd.Series(v).groupby(day)
+            n, tot = g.transform("size").to_numpy(), g.transform("sum").to_numpy()
+            ok = (n == 25) & (tot > 0)
+            if ok.sum() < 25 * 5:
+                continue
+            cum = pd.Series(v[ok]).groupby(day[ok]).cumsum().to_numpy() / tot[ok]
+            cums.append(cum.reshape(-1, 25))
+        except Exception:
+            pass
+    if len(cums) < 20:
+        return None
+    return [round(float(v), 4) for v in np.median(np.vstack(cums), axis=0)]
+
+
+def load_profile(path=None):
+    try:
+        j = json.loads((path or OUT / "volume_profile.json").read_text())
+        pr = j["profile"]
+        if len(pr) == 25 and 0.99 <= pr[-1] <= 1.01 and all(b >= a for a, b in zip(pr, pr[1:])):
+            return pr
+    except Exception:
+        pass
+    return PROFILE0
+
+
+def day_fraction(now, profile=None):
+    """Share of a normal day's volume that should have traded by now (0 to 1)."""
+    pr = profile or PROFILE0
+    t = now - dt.timedelta(minutes=PACE_LAG_MIN)
+    m = t.hour * 60 + t.minute - (9 * 60 + 15)
+    return float(np.interp(m, [0] + [15 * k for k in range(1, 26)], [0.0] + list(pr)))
+
+
+def forming_frac(tf, df, now, profile=None):
+    """For the daily or weekly bar that is still forming: the share of its normal volume that should be in by now.
+    None when the bar is finished, today's bar is not in the data yet, or it is too early to project."""
+    if now.weekday() >= 5 or now.hour >= 16 or not len(df) or df.index[-1].date() != now.date():
+        return None
+    f = day_fraction(now, profile)
+    if tf == "1w":
+        mon = now.date() - dt.timedelta(days=now.weekday())
+        done = int(((np.asarray(df.index.date) >= mon) & (np.asarray(df.index.date) < now.date())).sum())
+        f = (done + f) / 5.0
+    return f if f >= MIN_PACE else None
+
+
 def fetch2h(syms, c):
     hourly = fetch(syms, interval=c["interval"], period=c["period"], min_len=40, closed_minutes=c["minutes"])
+    try:  # fill in the 9:15 hourly volume that Yahoo leaves at 0
+        daily = fetch(sorted(hourly), interval="1d", period=c["period"], min_len=10)
+        today, fixed = dt.datetime.now(IST).date(), 0
+        for s in list(hourly):
+            if s in daily:
+                dv = daily[s].volume.copy()
+                dv.index = [t.date() for t in dv.index]
+                hourly[s], k = repair_open_volume(hourly[s], dv, today if dt.datetime.now(IST).hour < 16 else None)
+                fixed += k
+        print("2h: opening-hour volume repaired on", fixed, "bars")
+    except Exception as ex:
+        print("2h: opening-hour volume repair skipped:", ex)
     out = {}
     for s, x in hourly.items():
         try:
@@ -221,7 +324,7 @@ def prep(df):
     return d
 
 
-def evaluate(sym, df, tf, i=None, prepared=False):
+def evaluate(sym, df, tf, i=None, prepared=False, frac=None):
     c = CFG["tf"][tf]
     n = c["lookback"]
     if len(df) < max(c["min_bars"], n + R["baseline"] + 2):
@@ -266,8 +369,14 @@ def evaluate(sym, df, tf, i=None, prepared=False):
     entry = close if broke else level
     stop = base["low"]
     risk = (entry - stop) / entry * 100 if entry > stop > 0 else 0
-    avg_vol = d.volume.iloc[i - 20:i].mean()
-    vol_x = float(r.volume / avg_vol) if avg_vol > 0 else 0.0
+    # Volume breakout: this bar against its usual volume. On the 15-minute and 2-hour charts "usual" is the same time of day on
+    # the previous days (the opening and closing bars are always busier). A daily or weekly bar that is still forming is
+    # scaled up to what a full bar would show (frac = share of the bar's normal volume that should be in by now).
+    avg_vol = slot_avg(d, i) if tf in ("2h", "15m") else None
+    if not avg_vol:
+        avg_vol = d.volume.iloc[i - 20:i].mean()
+    vol_now = r.volume / frac if frac else r.volume
+    vol_x = float(vol_now / avg_vol) if avg_vol > 0 else 0.0
     prev_rng = d.rng.iloc[max(0, i - SB["atr"]):i].mean()
     hi_prior = d.high.iloc[max(0, i - SB["lookback"]):i].max()
     prev_close = d.close.iloc[i - 1]
@@ -291,14 +400,14 @@ def evaluate(sym, df, tf, i=None, prepared=False):
                 dist=round(dist, 2), width=round(base["width"], 2), bars=base["bars"],
                 ratio=round(base["ratio"], 2), compressed=bool(compressed),
                 quiet=bool(base["quiet"]), vol_x=round(vol_x, 2),
-                vol_break=bool(vol_x >= R.get("vol_break", 1.5)), pressure=pressure, failed=failed,
+                vol_break=bool(vol_x >= R.get("vol_break", 1.5)), vol_pace=bool(frac), pressure=pressure, failed=failed,
                 above_hi=rd(above_hi, 2), gap=rd(gap, 2), rng_x=rd(rng_x, 2), stop_x=rd(stop_x, 2), wick=rd(wick, 1),
                 sb=sb, atclose=atclose,
                 from_high=round((close / d.high.iloc[max(0, i - 251):i + 1].max() - 1) * 100, 1)
                 if tf in ("1d", "1w") else None)
 
 
-def alive(sym, df, tf):
+def alive(sym, df, tf, frac=None):
     """Most recent fresh breakout whose stop and 2R target have both not been touched since."""
     c = CFG["tf"][tf]
     if len(df) < max(c["min_bars"], c["lookback"] + R["baseline"] + 2):
@@ -309,7 +418,7 @@ def alive(sym, df, tf):
         j = last - age
         if j <= c["lookback"] + R["baseline"]:
             break
-        x = evaluate(sym, d, tf, i=j, prepared=True)
+        x = evaluate(sym, d, tf, i=j, prepared=True, frac=frac if age == 0 else None)
         if not x or x["status"] != "trigger" or not x["risk"]:
             continue
         path = d.iloc[j + 1:]
@@ -529,6 +638,13 @@ def intraday():
             if y:
                 y["group"] = grp.get(s, "Unclassified")
                 live.append(y)
+        if tf == "15m":
+            try:  # measure the usual volume-by-time-of-day curve; the daily and weekly scans use it to judge a bar that is still forming
+                pr = build_profile(frames)
+                if pr:
+                    dump("volume_profile.json", dict(profile=pr, stocks=len(frames), generated=now.strftime("%d %b %Y, %H:%M IST")))
+            except Exception as ex:
+                print("volume profile skipped:", ex)
         out[tf] = bucket(res)
         out[tf]["breakouts"] = sorted(live, key=lambda r: (r["age"], -r["now_r"]))
         enrich(out[tf], strength, gstat)
@@ -563,17 +679,19 @@ def main():
     print("fetched", len(frames), "liquid", len(liquid))
     grp = groups(sorted(liquid))
     setups, tags = {}, {}
+    prof, nowp = load_profile(), dt.datetime.now(IST)
     for tf in ("1d", "1w"):
         res, live = [], []
         for s, d in frames.items():
             if s not in liquid:
                 continue
             dd = d if tf == "1d" else weekly(d)
-            x = evaluate(s, dd, tf)
+            fr = forming_frac(tf, d, nowp, prof)  # the daily or weekly bar still forming: scale its volume up to a full bar
+            x = evaluate(s, dd, tf, frac=fr)
             if x:
                 x["group"] = grp.get(s, "Unclassified")
                 res.append(x)
-            y = alive(s, dd, tf)
+            y = alive(s, dd, tf, frac=fr)
             if y:
                 y["group"] = grp.get(s, "Unclassified")
                 live.append(y)

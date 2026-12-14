@@ -62,6 +62,44 @@ def trail(o, h, l, c, tr, j, entry, stop, H):
     return "done", (c[end] - entry) / risk
 
 
+def breakeven(o, h, l, c, j, entry, stop, t2, H):
+    """Fixed 2R target. Once a bar has traded 1R above the entry, the stop moves up to the entry price."""
+    risk = entry - stop
+    last = len(c) - 1
+    end = min(j + H, last)
+    cur, armed = stop, False
+    for k in range(j + 1, end + 1):
+        if l[k] <= cur:
+            return "done", (min(o[k], cur) - entry) / risk
+        if h[k] >= t2:
+            return "done", (t2 - entry) / risk
+        if not armed and h[k] >= entry + risk:
+            armed, cur = True, entry   # takes effect from the next bar
+    if j + H > last:
+        return "open", None
+    return "done", (c[end] - entry) / risk
+
+
+def half_at_one(o, h, l, c, j, entry, stop, t3, H):
+    """Sell half at 1R and move the stop to the entry price. The other half goes to the 3R target."""
+    risk = entry - stop
+    last = len(c) - 1
+    end = min(j + H, last)
+    cur, hit = stop, False
+    for k in range(j + 1, end + 1):
+        if l[k] <= cur:
+            r = (min(o[k], cur) - entry) / risk
+            return "done", (0.5 + 0.5 * r) if hit else r
+        if hit and h[k] >= t3:
+            return "done", 0.5 + 0.5 * (t3 - entry) / risk
+        if not hit and h[k] >= entry + risk:
+            hit, cur = True, entry
+    if j + H > last:
+        return "open", None
+    r = (c[end] - entry) / risk
+    return "done", (0.5 + 0.5 * r) if hit else r
+
+
 def exits(a, j, entry, stop, t2, t3, H):
     """Result in R for each exit model. a = dict of numpy arrays (o,h,l,c,e9,e21)."""
     o, h, l, c = a["o"], a["h"], a["l"], a["c"]
@@ -71,6 +109,8 @@ def exits(a, j, entry, stop, t2, t3, H):
     out["C"] = partial(o, h, l, c, a["e9"], j, entry, stop, t2, H)
     out["D"] = partial(o, h, l, c, a["e21"], j, entry, stop, t2, H)
     out["E"] = trail(o, h, l, c, a["e21"], j, entry, stop, H)
+    out["F"] = breakeven(o, h, l, c, j, entry, stop, t2, H)
+    out["G"] = half_at_one(o, h, l, c, j, entry, stop, t3, H)
     return out
 
 

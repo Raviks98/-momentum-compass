@@ -96,13 +96,13 @@ def collect(frames, ctx):
                 nxt = j + r2[2] + 1
                 ar = arrs.setdefault((s, tf), ledger.arrays(d))
                 ex = ledger.exits(ar, int(j), x["close"], x["stop"], x["t2"], x["t3"], H)
-                alt = {k: (None if ex[k][0] == "open" else ex[k][1]) for k in "BCDE"}
+                alt = {k: (None if ex[k][0] == "open" else ex[k][1]) for k in "BCDEFG"}
                 date = d.index[j]
                 p = idx.searchsorted(date, side="right") - 1
                 rows.append(dict(
                     tf=tf, date=date, symbol=s, R=r2[1], outcome=r2[0], bars=r2[2],
                     mfe=r2[3], mae=r2[4], hit3=(r3[0] == "target"),
-                    R3=alt["B"], RC=alt["C"], RD=alt["D"], RE=alt["E"],
+                    R3=alt["B"], RC=alt["C"], RD=alt["D"], RE=alt["E"], RF=alt["F"], RG=alt["G"],
                     entry=x["close"], stop=x["stop"], t2=x["t2"], t3=x["t3"], cw=window(d, int(j), int(r2[2])),
                     compressed=x["compressed"], quiet=x["quiet"], pressure=x["pressure"],
                     vol_x=x["vol_x"], risk=x["risk"],
@@ -137,12 +137,14 @@ def stats(t, cut):
 MODELS = [("Fixed 2R target (current)", "R"), ("Fixed 3R target", "R3"),
           ("Half at 2R, rest trails the 9-day average", "RC"),
           ("Half at 2R, rest trails the 21-day average", "RD"),
-          ("No target, trails the 21-day average", "RE")]
+          ("No target, trails the 21-day average", "RE"),
+          ("Fixed 2R target, stop moves to entry after +1R", "RF"),
+          ("Half at 1R then stop to entry, rest to 3R", "RG")]
 
 
 def exit_rows(t, cut):
     """Same trades, different exits. Only trades with the full holding period behind them."""
-    t = t.dropna(subset=["R", "R3", "RC", "RD", "RE"])
+    t = t.dropna(subset=["R", "R3", "RC", "RD", "RE", "RF", "RG"])
     out = []
     for name, col in MODELS:
         if not len(t):
