@@ -5,6 +5,7 @@ Run by the "Swing 2H test" workflow; results go to docs/data/swing2h_bt.json and
 Educational use only. Past results do not promise future results.
 """
 import json
+import os
 import sys
 import time
 import datetime as dt
@@ -701,38 +702,70 @@ def fetch_index():
     return None, None
 
 
+def load_dhan(folder):
+    """Hourly bars and the index from the files written by dhan_fetch.py (about 5 years)."""
+    d = pd.read_parquet(pathlib.Path(folder) / "dhan_60m.parquet")
+    hourly = {s: g.drop(columns="sym").astype(float) for s, g in d.groupby("sym")}
+    idx, tk = None, None
+    f = pathlib.Path(folder) / "dhan_index.parquet"
+    if f.exists():
+        i = pd.read_parquet(f).set_index("ts")
+        if len(i) > 800:
+            idx, tk = i[["open", "high", "low", "close", "volume"]].astype(float), "Dhan Nifty 500"
+    return hourly, idx, tk
+
+
 def main():
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     import run
-    syms = run.universe("all")
-    hourly = fetch_hourly(syms)
-    dvol = fetch_daily_volume(list(hourly))
-    zero_by_month, fixed_bars, n_first = {}, 0, 0
-    for sy in list(hourly):
+    dhan = os.environ.get("DHAN_DATA")
+    sfx = "_dhan" if dhan else ""
+    zero_by_month, fixed_bars = {}, 0
+    if dhan:
+        hourly, idx, tk = load_dhan(dhan)
+        syms = list(hourly)
+        z = n_ = 0
+        for x in hourly.values():
+            f = x[(x.index.hour == 9) & (x.index.minute == 15)]
+            z += int((f["volume"] <= 0).sum())
+            n_ += len(f)
+        print("Dhan data:", len(hourly), "stocks; share of 9:15 hourly bars with no volume:", round(z / max(n_, 1), 3))
+        mk_tv = market_gate(idx, False) if idx is not None else None
+        mk_mg = market_gate(idx, True) if idx is not None else None
+        if idx is None:
+            print("WARNING: no index data, the Nifty 500 check is switched off")
+        reconres = dict(skipped="Dhan data")
+    else:
+        syms = run.universe("all")
+        hourly = fetch_hourly(syms)
+        dvol = fetch_daily_volume(list(hourly))
+        zero_by_month, fixed_bars, n_first = {}, 0, 0
+        for sy in list(hourly):
+            try:
+                hourly[sy], nf, seen = fix_open_volume(hourly[sy], dvol.get(sy))
+                fixed_bars += nf
+                for m, (z, n_) in seen.items():
+                    a = zero_by_month.setdefault(m, [0, 0])
+                    a[0] += z
+                    a[1] += n_
+            except Exception as e:
+                print("volume repair skipped for", sy, e)
+        print("opening-hour volume repaired on", fixed_bars, "bars; share of 9:15 hourly bars with 0 volume by month (before repair):")
+        for m in sorted(zero_by_month):
+            z, n_ = zero_by_month[m]
+            print(" ", m, f"{z}/{n_} = {z / max(n_, 1) * 100:.0f}%")
+        tk, idx = fetch_index()
+        mk_tv = market_gate(idx, False) if idx is not None else None
+        mk_mg = market_gate(idx, True) if idx is not None else None
+        if idx is None:
+            print("WARNING: no index data, the Nifty 500 check is switched off")
         try:
-            hourly[sy], nf, seen = fix_open_volume(hourly[sy], dvol.get(sy))
-            fixed_bars += nf
-            for m, (z, n_) in seen.items():
-                a = zero_by_month.setdefault(m, [0, 0])
-                a[0] += z
-                a[1] += n_
+            reconres = recon(hourly, idx, P_USER)
         except Exception as e:
-            print("volume repair skipped for", sy, e)
-    print("opening-hour volume repaired on", fixed_bars, "bars; share of 9:15 hourly bars with 0 volume by month (before repair):")
-    for m in sorted(zero_by_month):
-        z, n_ = zero_by_month[m]
-        print(" ", m, f"{z}/{n_} = {z / max(n_, 1) * 100:.0f}%")
-    tk, idx = fetch_index()
-    mk_tv = market_gate(idx, False) if idx is not None else None
-    mk_mg = market_gate(idx, True) if idx is not None else None
-    if idx is None:
-        print("WARNING: no index data, the Nifty 500 check is switched off")
-    try:
-        reconres = recon(hourly, idx, P_USER)
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        reconres = dict(error=str(e))
+            import traceback
+            traceback.print_exc()
+            reconres = dict(error=str(e))
+
     ctx = build_ctx(hourly)
     preps_tv, preps_mg = {}, {}
     for s, x in hourly.items():
@@ -760,7 +793,7 @@ def main():
         labres = dict(error=str(e))
     OUT.mkdir(parents=True, exist_ok=True)
     gen = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
-    (OUT / "swing2h_bt.json").write_text(json.dumps(dict(
+    (OUT / f"swing2h_bt{sfx}.json").write_text(json.dumps(dict(
         generated=gen, meta=meta, settings=P0, skipped_open_below_stop=skipped,
         notes=["Entry at the next bar's open; stop and target are set from the signal bar's close.",
                "If a bar touches both the stop and the target, the stop counts first.",
@@ -769,9 +802,17 @@ def main():
         sections=[dict(title=t, rows=r) for t, r in sections],
         lab=labres, recon=reconres, user=dict(settings=P_USER, skipped_open_below_stop=uskipped, sections=[dict(title=t, rows=r) for t, r in usections])), default=str))
     cols = ["sym", "signal", "entry", "stop", "target", "R", "hit", "bars", "open", "risk_pct", "vol_x", "room_pct", "avg_gap", "body_pct", "value_cr", "exit"]
-    (OUT / "swing2h_trades.json").write_text(json.dumps(dict(generated=gen, cols=cols, rows=jsonable(sorted(base, key=lambda r: r["st"])),
+    (OUT / f"swing2h_trades{sfx}.json").write_text(json.dumps(dict(generated=gen, cols=cols, rows=jsonable(sorted(base, key=lambda r: r["st"])),
                                                        user_rows=jsonable(sorted(ubase, key=lambda r: r["st"])))))
     print("saved", len(base), "trades;", len(ubase), "trades with your settings")
+    if dhan:
+        try:
+            import swing_live
+            swing_live.dhan_summary()
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            print("Dhan summary skipped:", e)
 
 
 if __name__ == "__main__":

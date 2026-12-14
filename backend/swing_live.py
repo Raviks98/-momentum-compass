@@ -159,6 +159,60 @@ def lab_summary(trades_path=None, list_path=None, out_path=None):
             row("Walk-forward", f"{len(pk)} stocks picked using only the earlier half, then traded in the later half", late[late.sym.isin(pk)], pick=True)]
     out = dict(generated=dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).strftime("%d %b %Y, %H:%M IST"),
                split=str(cut)[:16], stocks=int(t.sym.nunique()), list_size=len(lst), rows=rows,
+               list=load_list(list_path).get("symbols", []),
+               note="Results are in R (risk units) before costs. Half leaves at 2R and the rest trails the candle low.")
+    pathlib.Path(out_path).write_text(json.dumps(out))
+    return out
+
+
+def dhan_summary(trades_path=None, out_path=None, old_trades=None, min_trades=8):
+    """The 2-hour Swing Master on about 5 years of Dhan bars.
+    Rows: all stocks; stocks that pass in the whole period (looks better than it can be); walk-forward (pick on the earlier
+    part, trade the later part); and the 79 list stocks on the years before the list was made (never seen when it was picked)."""
+    trades_path = trades_path or ROOT / "docs" / "data" / "swing2h_trades_dhan.json"
+    out_path = out_path or ROOT / "docs" / "data" / "swing2h_dhan_lab.json"
+    old_trades = old_trades or ROOT / "docs" / "data" / "swing2h_trades.json"
+    d = json.loads(pathlib.Path(trades_path).read_text())
+    t = pd.DataFrame(d["user_rows"], columns=d["cols"])
+    t = t[t["open"] == 0].copy()
+    t["when"] = pd.to_datetime(t["signal"])
+    first_old = None
+    try:
+        o = json.loads(pathlib.Path(old_trades).read_text())
+        first_old = pd.to_datetime(pd.DataFrame(o["user_rows"], columns=o["cols"])["signal"]).min()
+    except Exception:
+        pass
+    cut = t["when"].quantile(0.6)
+    lst = {x["symbol"] for x in load_list().get("symbols", [])}
+
+    def good(g, m):
+        s = _stats(g.R)
+        return s["n"] >= m and s["win"] > 50 and (s["pf"] is None or s["pf"] > 2)
+
+    def yearly(sub):
+        return [dict(year=int(y), **(_stats(g.R) or {})) for y, g in sub.groupby(sub.when.dt.year)]
+
+    by = {s: g for s, g in t.groupby("sym")}
+    pass_all = {s for s, g in by.items() if good(g, min_trades)}
+    early, late = t[t.when <= cut], t[t.when > cut]
+    pass_early = {s for s, g in early.groupby("sym") if good(g, max(4, min_trades // 2))}
+    rows = [dict(name="All stocks", note=f"Every stock that gave a signal, {str(t.when.min())[:10]} to {str(t.when.max())[:10]}", all=_stats(t.R), years=yearly(t)),
+            dict(name="Stocks that pass over the whole period", note=f"{len(pass_all)} stocks with at least {min_trades} trades, win rate above 50% and profit factor above 2. Picked after seeing the trades, so it looks better than it can be",
+                 all=_stats(t[t.sym.isin(pass_all)].R), years=yearly(t[t.sym.isin(pass_all)])),
+            dict(name="Walk-forward", note=f"{len(pass_early)} stocks picked from trades up to {str(cut)[:10]}, then traded after that date",
+                 all=_stats(late[late.sym.isin(pass_early)].R), years=yearly(late[late.sym.isin(pass_early)]))]
+    if first_old is not None and lst:
+        before = t[(t.when < first_old) & t.sym.isin(lst)]
+        base = t[t.when < first_old]
+        rows.append(dict(name="79 list stocks, years before the list was made", note=f"Trades before {str(first_old)[:10]}, a period the list was never picked from. All stocks in the same period: {(_stats(base.R) or {}).get('n')} trades, win {(_stats(base.R) or {}).get('win')}%, profit factor {(_stats(base.R) or {}).get('pf')}",
+                        all=_stats(before.R), years=yearly(before)))
+    best = []
+    for s in sorted(pass_all):
+        st = _stats(by[s].R)
+        best.append(dict(symbol=s, trades=st["n"], win=st["win"], pf=st["pf"], avg_r=st["exp"]))
+    best.sort(key=lambda r: (-(r["pf"] if r["pf"] is not None else 99), -r["trades"]))
+    out = dict(generated=dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).strftime("%d %b %Y, %H:%M IST"), stocks=int(t.sym.nunique()),
+               first=str(t.when.min())[:10], last=str(t.when.max())[:10], min_trades=min_trades, rows=rows, list=best,
                note="Results are in R (risk units) before costs. Half leaves at 2R and the rest trails the candle low.")
     pathlib.Path(out_path).write_text(json.dumps(out))
     return out
