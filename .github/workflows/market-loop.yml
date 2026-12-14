@@ -60,3 +60,12 @@ jobs:
             NOW=$(date -u +%s)
             if [ "$NEXT" -gt "$NOW" ]; then sleep $((NEXT-NOW)); fi
           done
+          # one last full scan once the day's final prices are in (about 16:05 IST),
+          # so the Portfolio can record today's setups the same evening
+          if [ "$END" -ge "$CLOSE" ]; then
+            FINAL=$(at 10:35)
+            NOW=$(date -u +%s)
+            if [ "$NOW" -lt "$FINAL" ]; then sleep $((FINAL-NOW)); fi
+            python backend/run.py || echo "final scan failed"
+            publish
+          fi
