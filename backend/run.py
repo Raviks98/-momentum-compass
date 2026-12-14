@@ -648,6 +648,15 @@ def main():
     except Exception as ex:
         print("ledger skipped:", ex)
     try:
+        import portfolio
+        pfin = (now.date() > max(d.index[-1] for d in frames.values()).date()) or now.hour >= 16
+        pst = portfolio.live_update(OUT / "portfolio.json", setups, frames, stance, bool(pfin), now)
+        dump("portfolio.json", pst)
+        sm = pst["summary"]
+        print("portfolio: open", sm["open_n"], "pending", sm["pending_n"], "closed", sm["trades"], "pnl", sm["total_pnl"])
+    except Exception as ex:
+        print("portfolio skipped:", ex)
+    try:
         import momentum
         now = dt.datetime.now(IST)
         fin = (now.date() > max(d.index[-1] for d in frames.values()).date()) or now.hour >= 16

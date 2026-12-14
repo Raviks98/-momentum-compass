@@ -297,6 +297,17 @@ def main():
             print(tf, "trades", len(sub))
     now = dt.datetime.now(run.IST)
     try:
+        import portfolio
+        rep = portfolio.replay(t, frames, GM) if len(t) else None
+        if rep:
+            rep.update(generated=now.strftime("%d %b %Y, %H:%M IST"), ts=int(now.timestamp()))
+            run.dump("portfolio_replay.json", rep)
+            sm = rep["summary"]
+            print("portfolio replay: trades", sm["trades"], "win", sm["win_rate"], "pf", sm["pf"], "return %", sm["ret_pct"],
+                  "max drawdown %", sm.get("max_dd_pct"))
+    except Exception as ex:
+        print("portfolio replay skipped:", ex)
+    try:
         import momentum
         spath = run.OUT / "shares_cache.json"
         shares = json.loads(spath.read_text()) if spath.exists() else {}
