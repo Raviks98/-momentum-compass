@@ -67,7 +67,7 @@ def market_gate(idx_hourly, merge_last):
     return pd.Series(c > ema(c, 21), index=d.index)
 
 
-def prep(x, mk, merge_last):
+def prep(x, mk, merge_last, ctx=None, sym=None):
     """Everything about one stock that does not depend on the rule settings."""
     d = to_2h(x, merge_last)
     d = d[(d["high"] > 0) & (d["volume"] >= 0)].dropna(subset=["close"])
@@ -92,10 +92,20 @@ def prep(x, mk, merge_last):
         rng = h - l
         body = c - o
         bodypct = np.where(rng > 0, body / rng * 100, 0.0)
-        pp = dict(ix=ix, o=o, h=h, l=l, c=c, v=v, daily=daily, market=market,
+        pp = dict(ix=ix, o=o, h=h, l=l, c=c, v=v, daily=daily, market=market, fast=fast, slow=slow, slope=slow > sh(slow, 5),
                   sess=(minute >= 555) & (minute < 840), nofirst=minute != 555,
                   trend=(fast > slow) & (slow > sh(slow, 1)), sep=np.where(slow > 0, (fast - slow) / slow * 100, 0.0),
                   vr0=v / va, vr1=sh(v, 1) / va, vr2=sh(v, 2) / va, body=body, bodypct=bodypct, cache={})
+    if ctx is not None:
+        dates = np.asarray(ix.date)
+        rs_prev, st_prev, start_day = ctx
+        pp["rs"] = rs_prev[sym].reindex(dates).to_numpy(float) if sym in rs_prev.columns else np.full(len(ix), np.nan)
+        pp["stance"] = st_prev.reindex(dates).fillna(0).to_numpy(float)
+        with np.errstate(all="ignore"):
+            ar = pd.Series(rng).shift(1).rolling(14).mean().to_numpy()
+            pp["rngx"] = rng / ar
+            pp["wick"] = np.where(rng > 0, (h - np.maximum(o, c)) / rng * 100, 0.0)
+        pp["after"] = dates >= start_day
     dv = pd.Series(c * v, index=ix).groupby(np.asarray(ix.date)).sum()
     pp["val_cr"] = float(dv.median() / 1e7) if len(dv) else 0.0
     return pp
@@ -136,7 +146,7 @@ def signal_index(pp, P):
 
 
 # ---------------------------------------------------------------- trades
-def simulate(pp, sig, rr=2.0, frac=0.5, trail_always=False):
+def simulate(pp, sig, rr=2.0, frac=0.5, trail_always=False, stop_bars=2):
     """One stock, one position at a time. Entry at the next bar's open; stop = lower of the signal bar's low and the one before;
     target = signal close + rr x risk. `frac` of the position leaves at the target and the rest trails the candle low
     (from the bar that touched the target, or from the start if trail_always). If one bar touches both stop and target, the stop counts first."""
@@ -144,11 +154,11 @@ def simulate(pp, sig, rr=2.0, frac=0.5, trail_always=False):
     n = len(c)
     rows, free, skipped = [], -1, 0
     for t in sig:
-        if t < free or t + 1 >= n or t < 1:
+        if t < free or t + 1 >= n or t < stop_bars:
             continue
         k = t + 1
         entry = o[k]
-        sl0 = min(l[t], l[t - 1])
+        sl0 = l[t - stop_bars + 1:t + 1].min()
         risk_sig = c[t] - sl0
         if not risk_sig > 0:
             continue
@@ -343,6 +353,145 @@ def report(preps_tv, preps_merged, P0, name):
     return base, sections, skipped
 
 
+# ---------------------------------------------------------------- strategy lab
+def ctx_start(rs_prev):
+    """First day on which the strength rank exists for most stocks; the lab only uses signals from then on."""
+    ok = rs_prev.notna().sum(axis=1)
+    good = ok[ok > 0.5 * ok.max()]
+    return good.index[0] if len(good) else rs_prev.index[-1]
+
+
+def build_ctx(hourly):
+    """Strength rank of every stock and the market gauge (stocks up 4%+ in 5 days / stocks down 4%+), both as known the day before."""
+    cl = {}
+    for s, x in hourly.items():
+        ix = x.index.tz_localize(IST) if x.index.tz is None else x.index.tz_convert(IST)
+        cl[s] = pd.Series(x["close"].to_numpy(float)).groupby(np.asarray(ix.date)).last()
+    panel = pd.DataFrame(cl).sort_index()
+    ret = lambda k: panel / panel.shift(k) - 1
+    blend = 0.5 * ret(63) + 0.5 * ret(126)
+    rs = blend.rank(axis=1, pct=True) * 98 + 1
+    r5 = ret(5)
+    up, dn = (r5 >= 0.04).sum(axis=1), (r5 <= -0.04).sum(axis=1)
+    ratio = up / dn.clip(lower=1)
+    code = pd.Series(np.where(ratio >= 3.0, 3, np.where(ratio >= 1.5, 2, np.where(ratio >= 0.8, 1, 0))), index=ratio.index)
+    rs = rs.shift(1)
+    return rs, code.shift(1), ctx_start(rs)
+
+
+def lab_masks(pp, kind):
+    """Signal bars for the two entry styles, before the optional filters."""
+    c, o, l = pp["c"], pp["o"], pp["l"]
+    with np.errstate(all="ignore"):
+        base = pp["trend"] & (pp["body"] > 0) & pp["sess"] & pp["nofirst"] & pp["after"]
+        if kind == "breakout":
+            base &= (c > rollmax(pp, 20)) & (pp["bodypct"] >= 50) & (pp["vr0"] >= 1.5) & (pp["vr0"] < 15)
+        else:  # pullback: strong stock dips to the slow average, then a bar closes back up through the fast one
+            slow = pp["slow"]
+            dip = pd.Series(l).rolling(3).min().to_numpy() <= slow * 1.005
+            base &= pp["slope"] & dip & (c > pp["fast"]) & (c > sh(pp["h"], 1)) & (pp["rs"] >= 80) & (pp["vr0"] >= 1.0)
+        base[:WARM] = False
+    return base
+
+
+FILTERS = {
+    "liquid": lambda pp, sb: pp["val_cr"] >= 5,
+    "stop": lambda pp, sb: (pp["c"] - pd.Series(pp["l"]).rolling(sb).min().to_numpy()) / pp["c"] * 100 < 5,
+    "stance": lambda pp, sb: pp["stance"] >= 1,
+    "strength": lambda pp, sb: pp["rs"] >= 80,
+    "decisive": lambda pp, sb: (pp["wick"] <= 10) & (pp["rngx"] >= 1.5),
+    "volume": lambda pp, sb: pp["vr0"] < 4,
+}
+FNAME = {"liquid": "5 cr+ a day", "stop": "stop under 5%", "stance": "gauge not Stand Aside",
+         "strength": "strength 80+", "decisive": "decisive bar", "volume": "volume under 4x"}
+EXITS = {"hold": ("hold for days: half at 2R, rest trails", dict(frac=0.5)),
+         "quick": ("quick trail from the start", dict(frac=0.0, trail_always=True))}
+
+
+def run_lab(preps, kind, filters, exit_key):
+    sb = 2 if kind == "breakout" else 3
+    out = []
+    for sym, pp in preps.items():
+        m = lab_masks(pp, kind).copy()
+        for f in filters:
+            with np.errstate(all="ignore"):
+                m &= FILTERS[f](pp, sb)
+        sig = np.where(m)[0]
+        if not len(sig):
+            continue
+        rows, _ = simulate(pp, sig, rr=2.0, stop_bars=sb, **EXITS[exit_key][1])
+        for r in rows:
+            t = r["t"]
+            r.update(sym=sym, st=pp["ix"][t], ex=pp["ix"][r["e"]].value, hr=int(pp["ix"][t].hour), val=pp["val_cr"])
+            r["R3"] = r["R"] - 0.3 / r["rp"]
+        out += rows
+    return out
+
+
+def lab_row(label, rows, cuts):
+    s = stats(rows)
+    s["label"] = label
+    if not rows:
+        return s
+
+    def pf(a):
+        a = np.array(a)
+        neg = -a[a < 0].sum()
+        return round(float(a[a > 0].sum() / neg), 2) if neg > 0 else None
+
+    s["pf_net3"] = pf([r["R3"] for r in rows])
+    th = []
+    for lo, hi in zip([None] + cuts, cuts + [None]):
+        x = [r["Rn"] for r in rows if (lo is None or r["st"] >= lo) and (hi is None or r["st"] < hi)]
+        th.append(pf(x) if len(x) >= 30 else None)
+    s["thirds_net"] = th
+    qi = pd.DatetimeIndex([r["st"] for r in rows]).tz_localize(None)
+    q = pd.Series([r["R"] for r in rows], index=qi).groupby(qi.to_period("Q")).sum()
+    s["quarters_up"] = f"{int((q > 0).sum())}/{len(q)}"
+    s["pass"] = bool(s["n"] >= 400 and (s["pf_net3"] or 0) >= 1.1 and all((t or 0) >= 1.0 for t in th))
+    return s
+
+
+def lab(preps):
+    firsts = [p["ix"][int(np.argmax(p["after"]))] for p in preps.values() if p["after"].any()]
+    lastt = max(p["ix"][-1] for p in preps.values())
+    start = min(firsts)
+    cuts = [start + (lastt - start) * 1 / 3, start + (lastt - start) * 2 / 3]
+    secs = []
+    stacks = {"breakout": [[], ["liquid", "stop"], ["liquid", "stop", "stance"], ["liquid", "stop", "stance", "strength"],
+                           ["liquid", "stop", "stance", "strength", "decisive"], ["liquid", "stop", "stance", "strength", "decisive", "volume"]],
+              "pullback": [[], ["liquid", "stop"], ["liquid", "stop", "stance"]]}
+    singles = ["liquid", "stop", "stance", "strength", "decisive", "volume"]
+    for kind in ("breakout", "pullback"):
+        for ex in ("hold", "quick"):
+            rows = []
+            for f in stacks[kind]:
+                nm = "Entry only" if not f else "Entry + " + " + ".join(FNAME[x] for x in f)
+                rows.append(lab_row(nm, run_lab(preps, kind, f, ex), cuts))
+            if kind == "breakout":
+                for f in singles:
+                    rows.append(lab_row("Entry + just " + FNAME[f], run_lab(preps, kind, [f], ex), cuts))
+            secs.append((f"{kind.capitalize()} entry, {EXITS[ex][0]}", rows))
+    print("\n######## STRATEGY LAB: signals from", str(start)[:10], "to", str(lastt)[:10], "| thirds split at", [str(c)[:10] for c in cuts])
+    print(f"{'':<76} {'n':>5} {'win%':>5} {'avgR':>6} {'PF':>5} {'net2':>5} {'net3':>5} {'1st':>5} {'2nd':>5} {'3rd':>5} {'qtrs+':>6} {'dd':>6} pass")
+    for title, rows in secs:
+        print("\n== " + title)
+        for r in rows:
+            if not r.get("n"):
+                print(f"{r['label'][:76]:<76}     0")
+                continue
+            g = lambda v: "-" if v is None else f"{v:.2f}"
+            t3 = r["thirds_net"]
+            print(f"{r['label'][:76]:<76} {r['n']:>5} {r['win']:>5.1f} {r['avg']:>6.3f} {g(r['pf']):>5} {g(r['pf_net']):>5} {g(r['pf_net3']):>5} "
+                  f"{g(t3[0]):>5} {g(t3[1]):>5} {g(t3[2]):>5} {r['quarters_up']:>6} {r['dd']:>6.1f} {'PASS' if r['pass'] else '-'}")
+    return dict(start=str(start)[:10], end=str(lastt)[:10], cuts=[str(c)[:10] for c in cuts],
+                notes=["net2 / net3 = profit factor after 0.2% / 0.3% costs; 1st / 2nd / 3rd = profit factor after 0.2% costs in each third of the period.",
+                       "PASS needs 400+ trades, profit factor 1.10+ after 0.3% costs, and 1.0+ after 0.2% costs in every third.",
+                       "Strength rank here is a 3 to 6 month blend (only two years of data); the dashboard uses a one-year blend."],
+                sections=[dict(title=t, rows=r) for t, r in secs])
+
+
+
 # ---------------------------------------------------------------- data
 def fetch_hourly(syms, days=725):
     import yfinance as yf
@@ -417,10 +566,11 @@ def main():
     mk_mg = market_gate(idx, True) if idx is not None else None
     if idx is None:
         print("WARNING: no index data, the Nifty 500 check is switched off")
+    ctx = build_ctx(hourly)
     preps_tv, preps_mg = {}, {}
     for s, x in hourly.items():
         try:
-            a = prep(x, mk_tv, False)
+            a = prep(x, mk_tv, False, ctx, s)
             if a is not None:
                 preps_tv[s] = a
             b = prep(x, mk_mg, True)
@@ -434,6 +584,12 @@ def main():
     print("data:", meta)
     base, sections, skipped = report(preps_tv, preps_mg, P0, "Script defaults")
     ubase, usections, uskipped = report(preps_tv, preps_mg, P_USER, "Your TradingView settings (volume 2x, body 70%, no gap check, no daily check, no session filter)")
+    try:
+        labres = lab(preps_tv)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        labres = dict(error=str(e))
     OUT.mkdir(parents=True, exist_ok=True)
     gen = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     (OUT / "swing2h_bt.json").write_text(json.dumps(dict(
@@ -443,7 +599,7 @@ def main():
                f"'net' columns subtract {COST}% of the trade value for costs and slippage.",
                "avgR / PF are per trade, in units of the risk taken. 2R% = share of trades whose first half reached the target."],
         sections=[dict(title=t, rows=r) for t, r in sections],
-        user=dict(settings=P_USER, skipped_open_below_stop=uskipped, sections=[dict(title=t, rows=r) for t, r in usections])), default=str))
+        lab=labres, user=dict(settings=P_USER, skipped_open_below_stop=uskipped, sections=[dict(title=t, rows=r) for t, r in usections])), default=str))
     cols = ["sym", "signal", "entry", "stop", "target", "R", "hit", "bars", "open", "risk_pct", "vol_x", "room_pct", "avg_gap", "body_pct", "value_cr", "exit"]
     (OUT / "swing2h_trades.json").write_text(json.dumps(dict(generated=gen, cols=cols, rows=jsonable(sorted(base, key=lambda r: r["st"])),
                                                        user_rows=jsonable(sorted(ubase, key=lambda r: r["st"])))))
