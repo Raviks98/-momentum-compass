@@ -1,0 +1,59 @@
+name: Dhan 5-year data
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = 1 stock, 1 request (tests the token); quick = 25 stocks; full = every stock (about 3 hours)"
+        type: choice
+        default: check
+        options:
+          - check
+          - quick
+          - full
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt pyarrow
+      - name: Check the token and the data format
+        if: ${{ inputs.mode == 'check' }}
+        env:
+          DHAN_ACCESS_TOKEN: ${{ secrets.DHAN_ACCESS_TOKEN }}
+          DHAN_CLIENT_ID: ${{ secrets.DHAN_CLIENT_ID }}
+          DHAN_CHECK: "1"
+        run: python backend/dhan_fetch.py
+      - name: Download 60-minute bars
+        if: ${{ inputs.mode != 'check' }}
+        env:
+          DHAN_ACCESS_TOKEN: ${{ secrets.DHAN_ACCESS_TOKEN }}
+          DHAN_CLIENT_ID: ${{ secrets.DHAN_CLIENT_ID }}
+          DHAN_LIMIT: ${{ inputs.mode == 'quick' && '25' || '0' }}
+        run: python backend/dhan_fetch.py
+      - name: Keep the downloaded bars for 5 days
+        if: ${{ inputs.mode == 'full' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dhan-60m
+          path: dhan_out/
+          retention-days: 5
+      - name: Replay the 2-hour Swing Master rules on the Dhan bars
+        if: ${{ inputs.mode != 'check' }}
+        env:
+          DHAN_DATA: dhan_out
+        run: python backend/swing2h.py
+      - name: Commit results
+        if: ${{ inputs.mode == 'full' }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data/swing2h_bt_dhan.json docs/data/swing2h_trades_dhan.json docs/data/swing2h_dhan_lab.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Swing 2H test on Dhan data"
+          for i in 1 2 3; do git pull --rebase --autostash && git push && break || sleep 5; done
