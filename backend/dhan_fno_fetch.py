@@ -117,19 +117,55 @@ def index_bars(u, end, days=1820):
 
 
 def option_bars(u, typ, off, code, end, days=1820):
-    sec, _, seg, _ = UNDER[u]
-    end = min(end, dt.date.today())  # the options endpoint refuses a future date (DH-905), unlike the index one
+    end = min(end, dt.date.today())  # the options endpoint refuses a future date
     parts = []
-
-    def body(a, b):
-        return dict(exchangeSegment=seg, interval="1", securityId=sec, instrument="OPTIDX", expiryFlag="WEEK", expiryCode=code,
-                    strike=offset_name(off), drvOptionType=typ, requiredData=["open", "high", "low", "close", "volume", "oi", "iv", "strike", "spot"],
-                    fromDate=a.isoformat(), toDate=b.isoformat())
-    for j in get_windows("/charts/rollingoption", body, end, days, 30):
-        f = parse_rolling(j, typ)
+    for a, b in opt_windows(end, days, STYLE[0], STYLE[1]):
+        f = parse_rolling(dfe.post("/charts/rollingoption", opt_body(u, typ, off, code, a, min(b, dt.date.today()))), typ)
         if f is not None and len(f):
             parts.append(f)
     return finish(parts, FIELDS)
+
+
+STYLE = [30, 0]  # [days per request, extra days added to the end date]; detect_style() may change it
+CANDIDATES = [(30, 0), (1, 0), (1, 1), (7, 0), (2, 0)]
+
+
+def opt_body(u, typ, off, code, a, b, fields=None):
+    sec, _, seg, _ = UNDER[u]
+    return dict(exchangeSegment=seg, interval="1", securityId=sec, instrument="OPTIDX", expiryFlag="WEEK", expiryCode=code,
+                strike=offset_name(off), drvOptionType=typ, requiredData=fields or FIELDS, fromDate=a.isoformat(), toDate=b.isoformat())
+
+
+def opt_windows(end, days, step, extra):
+    """Windows of `step` days; the request's end date is the last day plus `extra`. One-day windows skip weekends."""
+    out, a = [], end - dt.timedelta(days=days)
+    while a <= end:
+        last = min(a + dt.timedelta(days=step - 1), end)
+        if not (step == 1 and a.weekday() >= 5):
+            out.append((a, last + dt.timedelta(days=extra)))
+        a = last + dt.timedelta(days=1)
+    return out
+
+
+def detect_style(u, code, verbose=True):
+    """Dhan has answered some accounts with DH-905 unless the dates cover a single day. Tries a few date styles on recent days."""
+    today = dt.date.today()
+    days = [today - dt.timedelta(days=k) for k in range(1, 9) if (today - dt.timedelta(days=k)).weekday() < 5][:4]
+    for step, extra in CANDIDATES:
+        for d in days[:2]:
+            a = d
+            b = d + dt.timedelta(days=step - 1 + extra)
+            if b > today:
+                b = today
+            j = dfe.post("/charts/rollingoption", opt_body(u, "CALL", 0, code, a, b))
+            f = parse_rolling(j, "CALL")
+            ok = f is not None and len(f) > 0
+            if verbose:
+                print(f"  style {step} day(s) per request, end date +{extra}: {a} to {b}: " + (f"OK {len(f)} bars" if ok else "FAIL " + str(j)[:90]))
+            if ok:
+                STYLE[0], STYLE[1] = step, extra
+                return True
+    return False
 
 
 def check(u, code):
@@ -142,41 +178,34 @@ def check(u, code):
     print("index 1-minute bars (last 6 days):", None if ix is None else len(ix))
     if ix is not None and len(ix):
         print("  first bar", str(ix.index[0])[:16], "last bar", str(ix.index[-1])[:16], "last close", float(ix["close"].iloc[-1]))
-    print("--- request shape probes: which way of asking does Dhan accept? (expiry code 1, ATM, CALL) ---")
-    td = dt.date.today()
-    full = ["open", "high", "low", "close", "volume", "oi", "iv", "strike", "spot"]
-    base = dict(exchangeSegment=oseg, interval="1", securityId=sec, instrument="OPTIDX", expiryFlag="WEEK", expiryCode=1, strike="ATM",
-                drvOptionType="CALL", requiredData=full, fromDate=(td - dt.timedelta(days=6)).isoformat(), toDate=td.isoformat())
-    old = dict(fromDate=(td - dt.timedelta(days=40)).isoformat(), toDate=(td - dt.timedelta(days=30)).isoformat())
-    shapes = [("my request", {}), ("only open/high/low/close/volume", dict(requiredData=full[:5])), ("with oi, iv, spot (no strike)", dict(requiredData=[x for x in full if x != "strike"])),
-              ("security id as text", dict(securityId=str(sec))), ("end date yesterday", dict(toDate=(td - dt.timedelta(days=1)).isoformat())),
-              ("an older window (30-40 days ago)", old), ("older window, 5 fields only", dict(old, requiredData=full[:5])),
-              ("monthly expiry flag", dict(expiryFlag="MONTH")), ("5-minute interval", dict(interval="5")), ("date with time", dict(fromDate=(td - dt.timedelta(days=3)).isoformat() + " 09:15:00", toDate=td.isoformat() + " 15:30:00"))]
-    for name, ch in shapes:
-        j = dfe.post("/charts/rollingoption", dict(base, **ch))
-        f = parse_rolling(j, "CALL")
-        if f is not None and len(f):
-            print(f"  OK   {name}: {len(f)} bars | fields {[k for k in FIELDS if f[k].notna().any()]}")
-        else:
-            print(f"  FAIL {name}: {str(j)[:110]}")
-    print("--- rolling option probes, weekly expiry, last 6 days (CALL side) ---")
+    print("--- how must the dates look? (expiry code 1, ATM, CALL) ---")
+    if not detect_style(u, 1):
+        print("Dhan refused every date style. This usually means expired options data is not enabled for this account:")
+        print("  ask Dhan API support (or the MadeForTrade forum) to enable 'Expired Options Data' for your client ID.")
+        return ix is not None
+    print(f"Date style that works: {STYLE[0]} day(s) per request, end date +{STYLE[1]}")
+    print("--- expiry codes and strike reach, weekly expiry, one recent day (CALL side) ---")
+    day = None
+    for k in range(1, 9):
+        d0 = dt.date.today() - dt.timedelta(days=k)
+        if d0.weekday() < 5:
+            day = d0
+            break
     tests = [(c, k) for c in (1, 2, 3) for k in (0, -3)] + [(code, k) for k in (-5, -10, 10)]
     seen = set()
     for c, k in tests:
         if (c, k) in seen:
             continue
         seen.add((c, k))
-        j = dfe.post("/charts/rollingoption", dict(exchangeSegment=oseg, interval="1", securityId=sec, instrument="OPTIDX", expiryFlag="WEEK", expiryCode=c,
-                                                  strike=offset_name(k), drvOptionType="CALL", requiredData=["open", "high", "low", "close", "volume", "oi", "iv", "strike", "spot"],
-                                                  fromDate=a.isoformat(), toDate=dt.date.today().isoformat()))
+        j = dfe.post("/charts/rollingoption", opt_body(u, "CALL", k, c, day, min(day + dt.timedelta(days=STYLE[0] - 1 + STYLE[1]), dt.date.today())))
         f = parse_rolling(j, "CALL")
         if f is None or not len(f):
             print(f"expiry code {c}, {offset_name(k)}: NO DATA | reply: {str(j)[:200]}")
             continue
         x = finish([f], FIELDS)
-        s = f["strike"].dropna()
-        mid = x[(x.index.hour == 12)]
-        print(f"expiry code {c}, {offset_name(k)}: {len(f)} bars | median close around noon {float(mid['close'].median()) if len(mid) else float('nan'):.1f} | strike seen {s.min() if len(s) else None} to {s.max() if len(s) else None} | has oi {bool(f['oi'].notna().any())} iv {bool(f['iv'].notna().any())}")
+        s_ = f["strike"].dropna()
+        mid = x[(x.index.hour == 12)] if x is not None else []
+        print(f"expiry code {c}, {offset_name(k)}: {len(f)} bars | median close around noon {float(mid['close'].median()) if len(mid) else float('nan'):.1f} | strike seen {s_.min() if len(s_) else None} to {s_.max() if len(s_) else None} | has oi {bool(f['oi'].notna().any())} iv {bool(f['iv'].notna().any())}")
     print("Read this: a higher expiry code should show a larger noon premium. The last three lines say how deep in the money the data can go.")
     return ix is not None
 
@@ -195,6 +224,10 @@ def main():
             ok = check(u, code)
             sys.exit(0 if ok else 1)
         days = 60 if mode == "quick" else 1820
+        if not detect_style(u, code):
+            print("Dhan refused every date style for expired options; stopping. Ask Dhan API support to enable Expired Options Data for your client ID.")
+            sys.exit(1)
+        print(f"date style: {STYLE[0]} day(s) per request, end date +{STYLE[1]}", flush=True)
         out = OUT / u
         out.mkdir(parents=True, exist_ok=True)
         ix = index_bars(u, end, days)
