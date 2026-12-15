@@ -142,6 +142,23 @@ def check(u, code):
     print("index 1-minute bars (last 6 days):", None if ix is None else len(ix))
     if ix is not None and len(ix):
         print("  first bar", str(ix.index[0])[:16], "last bar", str(ix.index[-1])[:16], "last close", float(ix["close"].iloc[-1]))
+    print("--- request shape probes: which way of asking does Dhan accept? (expiry code 1, ATM, CALL) ---")
+    td = dt.date.today()
+    full = ["open", "high", "low", "close", "volume", "oi", "iv", "strike", "spot"]
+    base = dict(exchangeSegment=oseg, interval="1", securityId=sec, instrument="OPTIDX", expiryFlag="WEEK", expiryCode=1, strike="ATM",
+                drvOptionType="CALL", requiredData=full, fromDate=(td - dt.timedelta(days=6)).isoformat(), toDate=td.isoformat())
+    old = dict(fromDate=(td - dt.timedelta(days=40)).isoformat(), toDate=(td - dt.timedelta(days=30)).isoformat())
+    shapes = [("my request", {}), ("only open/high/low/close/volume", dict(requiredData=full[:5])), ("with oi, iv, spot (no strike)", dict(requiredData=[x for x in full if x != "strike"])),
+              ("security id as text", dict(securityId=str(sec))), ("end date yesterday", dict(toDate=(td - dt.timedelta(days=1)).isoformat())),
+              ("an older window (30-40 days ago)", old), ("older window, 5 fields only", dict(old, requiredData=full[:5])),
+              ("monthly expiry flag", dict(expiryFlag="MONTH")), ("5-minute interval", dict(interval="5")), ("date with time", dict(fromDate=(td - dt.timedelta(days=3)).isoformat() + " 09:15:00", toDate=td.isoformat() + " 15:30:00"))]
+    for name, ch in shapes:
+        j = dfe.post("/charts/rollingoption", dict(base, **ch))
+        f = parse_rolling(j, "CALL")
+        if f is not None and len(f):
+            print(f"  OK   {name}: {len(f)} bars | fields {[k for k in FIELDS if f[k].notna().any()]}")
+        else:
+            print(f"  FAIL {name}: {str(j)[:110]}")
     print("--- rolling option probes, weekly expiry, last 6 days (CALL side) ---")
     tests = [(c, k) for c in (1, 2, 3) for k in (0, -3)] + [(code, k) for k in (-5, -10, 10)]
     seen = set()
