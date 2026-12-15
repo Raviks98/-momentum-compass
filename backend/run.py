@@ -8,7 +8,7 @@ import pandas as pd
 import requests
 import yaml
 import yfinance as yf
-from sectormap import canon, NAMES as NSE_NAMES, set_mode
+from sectormap import canon, broad_name, NAMES as NSE_NAMES, set_mode
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((ROOT / "config/settings.yaml").read_text())
@@ -754,6 +754,15 @@ def main():
         # ranking does not wobble with today's half-finished candle. Triggers still use the live bar.
         lframes = {s: (d.iloc[:-1] if d.index[-1].date() == now.date() else d) for s, d in frames.items()}
     df, board, fronts = leadership(lframes, grp, tags)
+    BV = {}
+    try:
+        # The same leadership numbers with sectors folded into NSE's broad list, for the Broad / Fine toggle
+        BV["grp"] = {s: broad_name(v) for s, v in grp.items()}
+        _, BV["board"], _ = leadership(lframes, BV["grp"], tags)
+        print("broad sectors:", len(BV["board"]))
+    except Exception as ex:
+        BV = {}
+        print("broad sectors skipped:", ex)
     try:
         import breadth
         import rotation
@@ -765,6 +774,14 @@ def main():
         rt = rotation.compute(lframes, grp, top, L["min_value_cr"], stamp)
         if rt:
             dump("rotation.json", rt)
+        if rt and BV:
+            try:
+                topb = [(g["group"], g["rank"], g["status"]) for g in BV["board"][:12]]
+                rtb = rotation.compute(lframes, BV["grp"], topb, L["min_value_cr"], stamp)
+                if rtb:
+                    dump("rotation_broad.json", rtb)
+            except Exception as ex:
+                print("broad rotation skipped:", ex)
         print("breadth:", bool(bd), "rotation groups:", len(rt["daily"]) if rt else 0)
     except Exception as ex:
         print("breadth/rotation skipped:", ex)
@@ -784,6 +801,11 @@ def main():
         import overview
         ov = overview.build(lframes, liquid, grp, board, dt.datetime.now(IST).strftime("%d %b %Y, %H:%M IST"))
         ov["indices"] = overview.indices(yf)
+        if BV:
+            try:
+                ov["sectors_broad"] = overview.build(lframes, liquid, BV["grp"], BV["board"], "")["sectors"]
+            except Exception as ex:
+                print("broad overview skipped:", ex)
         S1 = setups.get("1d", {})
         cnt = dict(leaders=int(df.front.sum()), triggers=len(S1.get("triggers", [])), setting=len(S1.get("setting_up", [])),
                    compressed=len([r for r in S1.get("triggers", []) + S1.get("setting_up", []) if r.get("compressed")]),
@@ -848,6 +870,8 @@ def main():
                     if frames else "-"),
         market=gauge(df), leadership=dict(board=board[:L["board"]], groups=board, front_runners=fronts),
         setups=setups)
+    if BV:
+        data["leadership_broad"] = dict(board=BV["board"][:L["board"]], groups=BV["board"])
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "data.json").write_text(json.dumps(
         data, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
@@ -913,6 +937,12 @@ def main():
         sgrp.update({k: v for k, v in groups(sorted(set(frames) - liquid)).items() if k in frames})
         sec = sectors.build(frames, liquid, sgrp, strength["rs"], setups.get("1d"), (locals().get("pr") or {}).get("rows"), sc.get("min_value_cr", 0))
         sec["generated"] = now.strftime("%d %b %Y, %H:%M IST")
+        if BV:
+            try:
+                sgb = {k: broad_name(v) for k, v in sgrp.items()}
+                sec["groups_broad"] = sectors.build(frames, liquid, sgb, strength["rs"], setups.get("1d"), (locals().get("pr") or {}).get("rows"), sc.get("min_value_cr", 0))["groups"]
+            except Exception as ex:
+                print("broad sector lists skipped:", ex)
         dump("sectors.json", sec)
         print("sectors:", len(sec["groups"]), "groups,", sum(len(v) for v in sec["groups"].values()), "stocks")
     except Exception as ex:

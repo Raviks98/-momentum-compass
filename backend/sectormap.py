@@ -22,7 +22,7 @@ RULES = [
                        "electronic components", "scientific & technical", "tools & accessories", "pollution",
                        "metal fabrication"]),
     ("Information Technology", ["software", "information technology", "it services", "computer hardware",
-                                "semiconductor"]),
+                                "semiconductor", "computer distribution"]),
     ("Telecommunication", ["telecom", "wireless", "communication equipment"]),
     ("Media Entertainment & Publication", ["broadcasting", "entertainment", "publishing", "advertising", "gaming",
                                            "internet content", "media"]),
@@ -43,7 +43,7 @@ RULES = [
                            "gambling", "education", "personal services", "consumer services", "grocery",
                            "department stores", "discount stores"]),
     ("Services", ["airlines", "airport", "railroads", "trucking", "marine shipping", "freight", "logistics",
-                  "waste", "business services", "consulting", "staffing", "rental", "security & protection",
+                  "waste", "business services", "business equipment", "consulting", "staffing", "rental", "security & protection",
                   "services"]),
 ]
 
@@ -70,6 +70,19 @@ def canon(name):
         return name
     if MODE == "fine":
         return SAME.get(name, name)
+    if name in NAMES:
+        return name
+    low = name.lower()
+    for out, keys in RULES:
+        if any(k in low for k in keys):
+            return out
+    return name
+
+
+def broad_name(name):
+    """NSE-style broad sector for any name, whatever the display mode is (used for the Broad view toggle)."""
+    if not name:
+        return name
     if name in NAMES:
         return name
     low = name.lower()
