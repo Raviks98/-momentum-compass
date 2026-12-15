@@ -78,3 +78,14 @@ def test_breakeven_exits():
     # half off at 1R: 0.5R banked, the rest is stopped at the entry price
     res2 = ledger.half_at_one(o, h, l, c, 0, 100.0, 95.0, 115.0, 8)
     assert res2[0] == "done" and abs(res2[1] - 0.5) < 1e-9  # half banked at +1R gives 0.5R, the other half stops at entry for 0
+
+
+def test_broad_sector_names():
+    from sectormap import broad_name
+    assert broad_name("Banks - Regional") == "Financial Services"
+    assert broad_name("Drug Manufacturers - General") == "Healthcare"
+    assert broad_name("Information Technology Services") == "Information Technology"
+    assert broad_name("Auto Parts") == "Automobile and Auto Components"
+    assert broad_name("Healthcare") == "Healthcare"
+    assert broad_name("Some Unknown Thing") == "Some Unknown Thing"
+    assert broad_name("") == ""
