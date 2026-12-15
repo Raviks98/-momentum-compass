@@ -59,3 +59,17 @@ def test_repeated_daily_dates_do_not_break_the_adjustment():
     dly = pd.DataFrame(dict(close=np.full(len(idx), 100.0), volume=1.0), index=pd.DatetimeIndex(idx))
     y, n = df.adjust_to_daily(x, dly)
     assert n == 0 and len(y) == len(x)
+
+
+def test_fno_reply_parsing_and_strike_names():
+    import dhan_fno_fetch as fn
+    assert [fn.offset_name(k) for k in (-3, 0, 2)] == ["ATM-3", "ATM", "ATM+2"]
+    j = {"data": {"ce": {"timestamp": [1, 2], "open": [1, 2], "high": [1, 2], "low": [1, 2], "close": [1, 2], "strike": [100, 100]}, "pe": None}}
+    f = fn.parse_rolling(j, "CALL")
+    assert len(f) == 2 and f["strike"].tolist() == [100, 100] and f["oi"].isna().all()
+    assert fn.parse_rolling(j, "PUT") is None
+    t = pd.date_range("2026-12-07 09:15", periods=376, freq="1min", tz="Asia/Kolkata")
+    for shift in (0, 19800):
+        r, ok = fn.session_times(pd.Series([int(x.timestamp()) for x in t]) + shift)
+        assert ok == 1.0 and str(r[0])[11:16] == "09:15"
+    assert fn.failed({"status": "failure"}) and fn.failed(None) and not fn.failed({"data": {}})
