@@ -118,6 +118,7 @@ def index_bars(u, end, days=1820):
 
 def option_bars(u, typ, off, code, end, days=1820):
     sec, _, seg, _ = UNDER[u]
+    end = min(end, dt.date.today())  # the options endpoint refuses a future date (DH-905), unlike the index one
     parts = []
 
     def body(a, b):
@@ -134,7 +135,7 @@ def option_bars(u, typ, off, code, end, days=1820):
 def check(u, code):
     """A few small requests: shows whether the token works, how far from the money the strikes go, and what the expiry code means."""
     end = dt.date.today() + dt.timedelta(days=1)
-    a = end - dt.timedelta(days=6)
+    a = dt.date.today() - dt.timedelta(days=6)
     sec, seg, oseg, step = UNDER[u]
     print("underlying", u, "| security id", sec)
     ix = index_bars(u, end, days=6)
@@ -150,7 +151,7 @@ def check(u, code):
         seen.add((c, k))
         j = dfe.post("/charts/rollingoption", dict(exchangeSegment=oseg, interval="1", securityId=sec, instrument="OPTIDX", expiryFlag="WEEK", expiryCode=c,
                                                   strike=offset_name(k), drvOptionType="CALL", requiredData=["open", "high", "low", "close", "volume", "oi", "iv", "strike", "spot"],
-                                                  fromDate=a.isoformat(), toDate=end.isoformat()))
+                                                  fromDate=a.isoformat(), toDate=dt.date.today().isoformat()))
         f = parse_rolling(j, "CALL")
         if f is None or not len(f):
             print(f"expiry code {c}, {offset_name(k)}: NO DATA | reply: {str(j)[:200]}")
