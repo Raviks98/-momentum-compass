@@ -225,7 +225,7 @@ img.lgi{width:44px;height:44px;border-radius:12px;object-fit:contain}
 img.lgi{margin-right:-7px}
 .nap{font-size:9.5px;letter-spacing:1.6px;font-weight:800;color:#8e96c6;padding:0 4px 2px}.nst{font-size:20px;font-weight:900;text-align:center;letter-spacing:.2px;margin-top:2px;text-shadow:0 0 14px color-mix(in srgb,var(--mc) 55%,transparent)}
 .nav-art .pl2{stroke-dasharray:420;stroke-dashoffset:0;animation:plD 4.5s ease-in-out infinite}@keyframes plD{0%{stroke-dashoffset:420}55%,100%{stroke-dashoffset:0}}@media(prefers-reduced-motion:reduce){.nav-art .pl2{animation:none}}
-.skb{position:fixed;inset:0;z-index:95;background:rgba(5,8,30,.4);display:flex;justify-content:flex-end;align-items:flex-start;padding:104px 24px 24px}
+.skb{position:fixed;inset:0;z-index:95;background:rgba(5,8,30,.55);display:flex;justify-content:center;align-items:center;padding:20px;overflow:auto}
 .skc{position:relative;width:min(400px,100%);background:linear-gradient(150deg,#141b55,#0b1033);border:1px solid rgba(139,108,246,.55);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.05) inset;padding:18px 18px 14px;color:#e8ebff;animation:skin .18s ease-out}
 @keyframes skin{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.skc{animation:none}}
@@ -238,7 +238,7 @@ img.lgi{margin-right:-7px}
 .skv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0;background:rgba(255,255,255,.05);border-radius:12px;padding:10px}.skv div{font-size:13px;font-weight:700}.skv i{display:block;font-style:normal;font-size:10px;font-weight:600;color:#8e96c6;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
 .skn{font-size:12px;color:#aab1de;line-height:1.45}.ska{display:flex;gap:8px;margin:12px 0 8px}.ska .ib{flex:1}.skf{font-size:10.5px;color:#7c85b8}
 .skc .up{color:#4ade80}.skc .dn{color:#ff7a88}.skc .chip{background:rgba(255,255,255,.1);color:#cfd5ff}.skc .chip.ok{background:rgba(34,211,167,.2);color:#6ff2cf}.skc .chip.hot{background:rgba(245,158,11,.22);color:#ffd27a}.skc .chip.warn{background:rgba(255,92,108,.2);color:#ff9aa5}
-@media(max-width:899px){.skb{padding:96px 10px 10px;justify-content:center}}
+@media(max-width:899px){.skb{padding:12px}}
 .sq{position:relative}.sr{position:absolute;right:0;top:calc(100% + 8px);width:min(560px,92vw);background:#0f1544;border:1px solid rgba(139,108,246,.5);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.5);padding:6px;z-index:80;color:#e8ebff;text-align:left}
 .sr[hidden]{display:none}.srh,.srr{display:grid;grid-template-columns:minmax(0,1.5fr) .9fr .8fr .8fr .6fr;gap:8px;align-items:center;padding:8px 10px}
 .srh{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:#8e96c6;font-weight:700}.srr{border-radius:10px;cursor:pointer;font-size:13px}.srr small{display:block;color:#8e96c6;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -267,7 +267,7 @@ $("#q").oninput=e=>{q=e.target.value.trim().toUpperCase();if(tab!=="overview")re
 let srSel=0,srList=[];
 function srIndex(){const G=SECG();if(!G)return[];const out=[];for(const g in G)for(const a of G[g])out.push({s:a[0],c:a[1],ch:a[2],rs:a[10],w:a[13],g,a});return out}
 function srHide(){const b=$("#sr");if(b)b.hidden=true}
-function srShow(){const b=$("#sr"),v=($("#q").value||"").trim().toUpperCase();if(!b)return;if(!v){b.hidden=true;return}
+function srShow(){const b=$("#sr"),v=($("#q").value||"").trim().toUpperCase();if(!b)return;if($("#skb")){b.hidden=true;return}if(!v){b.hidden=true;return}
 const I=srIndex();if(!I.length){b.innerHTML='<div class="srn">Stock list is still loading. Try again in a moment.</div>';b.hidden=false;return}
 const norm=x=>x.replace(/[^A-Z0-9]/g,""),n=norm(v);
 const sc=r=>{const S=r.s.toUpperCase(),N=norm(S);return S===v||N===n?0:S.startsWith(v)||N.startsWith(n)?1:S.includes(v)||N.includes(n)?2:r.g.toUpperCase().includes(v)?3:9};
@@ -278,7 +278,7 @@ const pc=x=>x==null?"-":(x>0?"+":"")+f(x,2)+"%",rc=x=>x==null?"":x>=80?"up":x>=6
 b.innerHTML='<div class="srh"><span>Stock</span><span class="r">Price</span><span class="r">1 day</span><span class="r">1 week</span><span class="r">RS</span></div>'+srList.map((r,i)=>`<div class="srr${i?"":" on"}" data-sr="${i}"><div><b>${esc(r.s)}</b><small>${esc(r.g)}</small></div><span class="r">${f(r.c,2)}</span><span class="r ${cls(r.ch)}">${pc(r.ch)}</span><span class="r ${cls(r.w)}">${pc(r.w)}</span><span class="r">${r.rs==null?"-":`<span class="chip ${rc(r.rs)}">${r.rs}</span>`}</span></div>`).join("")+`<div class="srf">Price from the last scan${SEC&&SEC.generated?" ("+esc(SEC.generated)+")":""}. 1 week = last 5 sessions. RS is the 1 to 99 relative strength rank.</div>`;
 b.hidden=false}
 function skClose(){const e=$("#skb");if(e)e.remove()}
-function srOpen(i){const r=srList[i];if(!r)return;srHide();skCard(r)}
+function srOpen(i){const r=srList[i];if(!r)return;srHide();srList=[];const q=$("#q");q.value=r.s;q.blur();skCard(r)}
 function skCard(r){skClose();const a=r.a||[],c=a[1],hi=a[3],lo=a[4],fh=hi>0?(c/hi-1)*100:null,pos=hi>lo?Math.max(0,Math.min(100,(c-lo)/(hi-lo)*100)):null;
 const grp=LG(),gi=grp.findIndex(g=>g.group===r.g),G=gi>=0?grp[gi]:null,st=stg(r.s),lq=a[11],val=a[12],bs=a[9];
 const pc=x=>x==null?"-":(x>0?"+":"")+f(x,2)+"%",rsc=x=>x>=94?"#22d3a7":x>=80?"#4ade80":x>=50?"#f59e0b":"#ff5c6c";
