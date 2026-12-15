@@ -118,16 +118,18 @@ def index_bars(u, end, days=1820):
 
 def option_bars(u, typ, off, code, end, days=1820):
     end = min(end, dt.date.today())  # the options endpoint refuses a future date
-    parts = []
+    parts, tried = [], 0
     for a, b in opt_windows(end, days, STYLE[0], STYLE[1]):
+        tried += 1
         f = parse_rolling(dfe.post("/charts/rollingoption", opt_body(u, typ, off, code, a, min(b, dt.date.today()))), typ)
         if f is not None and len(f):
             parts.append(f)
+    option_bars.last = (tried, len(parts))
     return finish(parts, FIELDS)
 
 
 STYLE = [30, 0]  # [days per request, extra days added to the end date]; detect_style() may change it
-CANDIDATES = [(30, 0), (1, 0), (1, 1), (7, 0), (2, 0)]
+CANDIDATES = [(30, 0), (10, 0), (5, 0), (3, 0), (2, 0), (1, 0), (1, 1)]
 
 
 def opt_body(u, typ, off, code, a, b, fields=None):
@@ -148,23 +150,25 @@ def opt_windows(end, days, step, extra):
 
 
 def detect_style(u, code, verbose=True):
-    """Dhan has answered some accounts with DH-905 unless the dates cover a single day. Tries a few date styles on recent days."""
+    """Finds the longest date range Dhan accepts for expired options. Each style is tried on a full range in the past,
+    never cut short by today's date, so a style only passes if the whole range comes back."""
     today = dt.date.today()
-    days = [today - dt.timedelta(days=k) for k in range(1, 9) if (today - dt.timedelta(days=k)).weekday() < 5][:4]
+    base = today - dt.timedelta(days=45)
+    while base.weekday() != 0:  # a Monday, so ranges of 1 to 30 days start on a trading day
+        base -= dt.timedelta(days=1)
     for step, extra in CANDIDATES:
-        for d in days[:2]:
-            a = d
-            b = d + dt.timedelta(days=step - 1 + extra)
-            if b > today:
-                b = today
-            j = dfe.post("/charts/rollingoption", opt_body(u, "CALL", 0, code, a, b))
-            f = parse_rolling(j, "CALL")
-            ok = f is not None and len(f) > 0
-            if verbose:
-                print(f"  style {step} day(s) per request, end date +{extra}: {a} to {b}: " + (f"OK {len(f)} bars" if ok else "FAIL " + str(j)[:90]))
-            if ok:
-                STYLE[0], STYLE[1] = step, extra
-                return True
+        a = base
+        b = a + dt.timedelta(days=step - 1 + extra)
+        j = dfe.post("/charts/rollingoption", opt_body(u, "CALL", 0, code, a, b))
+        f = parse_rolling(j, "CALL")
+        ok = f is not None and len(f) > 0
+        if ok:
+            ok = (f["timestamp"].astype(float).max() - f["timestamp"].astype(float).min()) > 86400 * (step - 1) * 0.5 if step > 3 else True
+        if verbose:
+            print(f"  style {step} day(s) per request, end date +{extra}: {a} to {b}: " + (f"OK {len(f)} bars" if ok else "FAIL " + (str(j)[:90] if not (f is not None and len(f)) else "only part of the range came back")))
+        if ok:
+            STYLE[0], STYLE[1] = step, extra
+            return True
     return False
 
 
@@ -246,7 +250,8 @@ def main():
                     print(f"{typ} {offset_name(k)}: no data", flush=True)
                     continue
                 d.to_parquet(out / f"opt_{typ[0]}_{k:+d}_e{code}.parquet")
-                print(f"{typ} {offset_name(k)}: {len(d)} bars, {d.index[0].date()} to {d.index[-1].date()} ({done}/{2 * len(offs)})", flush=True)
+                t_, g_ = option_bars.last
+                print(f"{typ} {offset_name(k)}: {len(d)} bars, {d.index[0].date()} to {d.index[-1].date()} | {g_} of {t_} requests had data ({done}/{2 * len(offs)})", flush=True)
         (out / "info.json").write_text(json.dumps(dict(under=u, expiry_code=code, reach=reach, step=UNDER[u][3], made=str(dt.date.today()), days=days)))
     except dfe.TokenError as ex:
         print("The token or the Data API subscription was not accepted:", ex)
