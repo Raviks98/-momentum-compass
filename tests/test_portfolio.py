@@ -103,3 +103,18 @@ def test_pending_signal_shows_todays_open_and_price_before_the_day_ends():
     out = pf.live_update(p, {"1d": {"triggers": []}}, {"AAA": d}, "Full Size", False, pd.Timestamp("2026-12-15 09:30", tz="Asia/Kolkata"))
     s = out["pending"][0]
     assert s["live_open"] == 104.0 and s["live"] == 106.0 and out["positions"] == []
+
+
+def test_stock_that_opened_above_its_stop_counts_as_bought_today_on_screen():
+    import json, tempfile, pathlib
+    import pandas as pd
+    import portfolio as pf
+    days = pd.bdate_range("2026-12-10", "2026-12-15")
+    mk = lambda o, c: pd.DataFrame(dict(open=[100.0] * 3 + [o], high=103.0, low=90.0, close=[101.0] * 3 + [c], volume=1e6), index=days)
+    st = pf._blank("2026-12-14")
+    st["last_date"] = "2026-12-14"
+    st["pending"] = [dict(symbol=n, tf="1d", signal="2026-12-14", stop=95.0, group="", rs=80, risk=4.0, close=101.0, pressure=3) for n in ("AAA", "BBB")]
+    p = pathlib.Path(tempfile.mkdtemp()) / "pf.json"
+    p.write_text(json.dumps(st))
+    out = pf.live_update(p, {"1d": {"triggers": []}}, {"AAA": mk(104.0, 106.0), "BBB": mk(94.0, 94.5)}, "Full Size", False, pd.Timestamp("2026-12-15 09:30", tz="Asia/Kolkata"))
+    assert [t["symbol"] for t in out["today"]] == ["AAA"] and out["today"][0]["qty"] == 192 and out["positions"] == []
