@@ -304,6 +304,13 @@ def live_update(path, setups, frames, stance, fin, now):
                 _log(st, str(dfin), "signal", f"A-Grade setup: {r['symbol']} ({'Weekly' if r['_tf'] == '1w' else 'Daily'}), buy at tomorrow's open")
             if st["equity"] and st["equity"][-1]["d"] == str(dfin):
                 st["equity"].pop()
+    # a signal bought at today's open is only recorded once today's bar is finished; meanwhile show where it opened and trades now
+    for s in st["pending"]:
+        for k in ("live_open", "live", "live_day"):
+            s.pop(k, None)
+        a = arr.get(s["symbol"])
+        if a is not None and a[0][-1] > np.datetime64(s["signal"]):
+            s["live_open"], s["live"], s["live_day"] = float(a[1][-1]), float(a[4][-1]), str(a[0][-1])
     # latest prices for the open positions (a half-finished bar still shows the live price)
     for p in st["positions"]:
         a = arr.get(p["symbol"])
