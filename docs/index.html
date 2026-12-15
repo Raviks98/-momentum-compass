@@ -225,6 +225,20 @@ img.lgi{width:44px;height:44px;border-radius:12px;object-fit:contain}
 img.lgi{margin-right:-7px}
 .nap{font-size:9.5px;letter-spacing:1.6px;font-weight:800;color:#8e96c6;padding:0 4px 2px}.nst{font-size:20px;font-weight:900;text-align:center;letter-spacing:.2px;margin-top:2px;text-shadow:0 0 14px color-mix(in srgb,var(--mc) 55%,transparent)}
 .nav-art .pl2{stroke-dasharray:420;stroke-dashoffset:0;animation:plD 4.5s ease-in-out infinite}@keyframes plD{0%{stroke-dashoffset:420}55%,100%{stroke-dashoffset:0}}@media(prefers-reduced-motion:reduce){.nav-art .pl2{animation:none}}
+.skb{position:fixed;inset:0;z-index:95;background:rgba(5,8,30,.4);display:flex;justify-content:flex-end;align-items:flex-start;padding:104px 24px 24px}
+.skc{position:relative;width:min(400px,100%);background:linear-gradient(150deg,#141b55,#0b1033);border:1px solid rgba(139,108,246,.55);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.05) inset;padding:18px 18px 14px;color:#e8ebff;animation:skin .18s ease-out}
+@keyframes skin{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.skc{animation:none}}
+.skx{position:absolute;right:12px;top:12px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer;line-height:1}.skx:hover{background:rgba(255,92,108,.35)}
+.skh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:38px}.sks{font-size:22px;letter-spacing:.3px}.skh small{display:block;color:#8e96c6;font-size:12px;margin-top:2px}
+.skr{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%}.skr span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0f1544;font-weight:800;font-size:14px}
+.skp{display:flex;align-items:baseline;gap:14px;margin:12px 0 4px;flex-wrap:wrap}.skpx{font-size:26px;font-weight:800}.skp small{color:#8e96c6;font-size:10.5px;font-weight:600;margin-left:2px}
+.skt{margin:2px 0 8px}.skg{margin:8px 0}.skl{display:flex;justify-content:space-between;font-size:11px;color:#8e96c6}
+.skbar{position:relative;height:6px;border-radius:6px;margin:6px 0;background:linear-gradient(90deg,#ff5c6c,#f59e0b,#22d3a7)}.skbar i{position:absolute;top:-4px;width:4px;height:14px;border-radius:3px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8);transform:translateX(-2px)}
+.skv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0;background:rgba(255,255,255,.05);border-radius:12px;padding:10px}.skv div{font-size:13px;font-weight:700}.skv i{display:block;font-style:normal;font-size:10px;font-weight:600;color:#8e96c6;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+.skn{font-size:12px;color:#aab1de;line-height:1.45}.ska{display:flex;gap:8px;margin:12px 0 8px}.ska .ib{flex:1}.skf{font-size:10.5px;color:#7c85b8}
+.skc .up{color:#4ade80}.skc .dn{color:#ff7a88}.skc .chip{background:rgba(255,255,255,.1);color:#cfd5ff}.skc .chip.ok{background:rgba(34,211,167,.2);color:#6ff2cf}.skc .chip.hot{background:rgba(245,158,11,.22);color:#ffd27a}.skc .chip.warn{background:rgba(255,92,108,.2);color:#ff9aa5}
+@media(max-width:899px){.skb{padding:96px 10px 10px;justify-content:center}}
 .sq{position:relative}.sr{position:absolute;right:0;top:calc(100% + 8px);width:min(560px,92vw);background:#0f1544;border:1px solid rgba(139,108,246,.5);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.5);padding:6px;z-index:80;color:#e8ebff;text-align:left}
 .sr[hidden]{display:none}.srh,.srr{display:grid;grid-template-columns:minmax(0,1.5fr) .9fr .8fr .8fr .6fr;gap:8px;align-items:center;padding:8px 10px}
 .srh{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:#8e96c6;font-weight:700}.srr{border-radius:10px;cursor:pointer;font-size:13px}.srr small{display:block;color:#8e96c6;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -251,7 +265,7 @@ if($("#mb"))$("#mb").onclick=()=>document.body?.classList?.toggle("mo");if($("#n
 $("#q").oninput=e=>{q=e.target.value.trim().toUpperCase();if(tab!=="overview")render()};addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#q").focus();$("#q").select()}});
 /* ===== stock lookup: type a symbol, see price, 1-day, 1-week, RS and sector ===== */
 let srSel=0,srList=[];
-function srIndex(){const G=SECG();if(!G)return[];const out=[];for(const g in G)for(const a of G[g])out.push({s:a[0],c:a[1],ch:a[2],rs:a[10],w:a[13],g});return out}
+function srIndex(){const G=SECG();if(!G)return[];const out=[];for(const g in G)for(const a of G[g])out.push({s:a[0],c:a[1],ch:a[2],rs:a[10],w:a[13],g,a});return out}
 function srHide(){const b=$("#sr");if(b)b.hidden=true}
 function srShow(){const b=$("#sr"),v=($("#q").value||"").trim().toUpperCase();if(!b)return;if(!v){b.hidden=true;return}
 const I=srIndex();if(!I.length){b.innerHTML='<div class="srn">Stock list is still loading. Try again in a moment.</div>';b.hidden=false;return}
@@ -263,7 +277,30 @@ if(!srList.length){b.innerHTML='<div class="srn">No stock matches "'+esc(v)+'". 
 const pc=x=>x==null?"-":(x>0?"+":"")+f(x,2)+"%",rc=x=>x==null?"":x>=80?"up":x>=60?"hot":"";
 b.innerHTML='<div class="srh"><span>Stock</span><span class="r">Price</span><span class="r">1 day</span><span class="r">1 week</span><span class="r">RS</span></div>'+srList.map((r,i)=>`<div class="srr${i?"":" on"}" data-sr="${i}"><div><b>${esc(r.s)}</b><small>${esc(r.g)}</small></div><span class="r">${f(r.c,2)}</span><span class="r ${cls(r.ch)}">${pc(r.ch)}</span><span class="r ${cls(r.w)}">${pc(r.w)}</span><span class="r">${r.rs==null?"-":`<span class="chip ${rc(r.rs)}">${r.rs}</span>`}</span></div>`).join("")+`<div class="srf">Price from the last scan${SEC&&SEC.generated?" ("+esc(SEC.generated)+")":""}. 1 week = last 5 sessions. RS is the 1 to 99 relative strength rank.</div>`;
 b.hidden=false}
-function srOpen(i){const r=srList[i];if(!r)return;srHide();const [x]=findStock(r.s);openSym(r.s,r.g,x)}
+function skClose(){const e=$("#skb");if(e)e.remove()}
+function srOpen(i){const r=srList[i];if(!r)return;srHide();skCard(r)}
+function skCard(r){skClose();const a=r.a||[],c=a[1],hi=a[3],lo=a[4],fh=hi>0?(c/hi-1)*100:null,pos=hi>lo?Math.max(0,Math.min(100,(c-lo)/(hi-lo)*100)):null;
+const grp=LG(),gi=grp.findIndex(g=>g.group===r.g),G=gi>=0?grp[gi]:null,st=stg(r.s),lq=a[11],val=a[12],bs=a[9];
+const pc=x=>x==null?"-":(x>0?"+":"")+f(x,2)+"%",rsc=x=>x>=94?"#22d3a7":x>=80?"#4ade80":x>=50?"#f59e0b":"#ff5c6c";
+const bl=bs==="D"?"On today's Daily base list":bs==="R"?"Reference level: 60-day high":"Chart pattern ("+esc(bs)+")";
+let live=null;try{live=typeof LV!=="undefined"&&LV[r.s]?LV[r.s]:null}catch(e){}
+const rsr=r.rs==null?"-":`<span class="skr" style="background:conic-gradient(${rsc(r.rs)} ${r.rs*3.6}deg,rgba(255,255,255,.14) 0)"><span>${r.rs}</span></span>`;
+const el=document.createElement("div");el.id="skb";el.className="skb";
+el.innerHTML=`<div class="skc" role="dialog" aria-label="${esc(r.s)} summary"><button class="skx" id="skx" aria-label="Close">✕</button>
+<div class="skh"><div><b class="sks">${esc(r.s)}</b><small>${esc(r.g)}</small></div>${rsr}</div>
+<div class="skp"><span class="skpx">₹${f(c,2)}</span><span class="${cls(r.ch)}">${pc(r.ch)} <small>1 day</small></span><span class="${cls(r.w)}">${pc(r.w)} <small>1 week</small></span></div>
+<div class="skt">${st>0?`<span class="chip ${st===2?"ok":""}">Stage ${st}</span>`:""}${G&&G.status?`<span class="chip ${G.status==="Surging"?"hot":""}">${esc(G.status)} group</span>`:""}${live?'<span class="chip hot">Live 2 hour signal today</span>':""}${lq===0?'<span class="chip warn">Low liquidity</span>':""}</div>
+${pos!=null?`<div class="skg"><div class="skl"><span>52-week low ${f(lo,2)}</span><span>high ${f(hi,2)}</span></div><div class="skbar"><i style="left:${pos}%"></i></div><div class="skl"><span>${fh!=null?f(Math.abs(fh),1)+"% "+(fh<0?"below":"at")+" the 52-week high":""}</span><span>${f(pos,0)}% of the range</span></div></div>`:""}
+<div class="skv"><div><i>Trigger</i>${a[5]!=null?f(a[5],2):"-"}</div><div><i>Stop</i>${a[6]!=null?f(a[6],2):"-"}</div><div><i>2R target</i>${a[7]!=null?f(a[7],2):"-"}</div><div><i>3R target</i>${a[8]!=null?f(a[8],2):"-"}</div></div>
+<div class="skn">${a[5]!=null?bl+". ":""}Traded value about ₹${val!=null?f(val,1):"-"} crore a day.${G?` Group rank ${gi+1} of ${grp.length}, score ${G.score}, ${G.front} of ${G.n} are front-runners.`:""}</div>
+<div class="ska"><button class="ib a" id="skc">Open chart and details</button><button class="ib" id="skp">${pins.has(r.s)?"★ Pinned":"☆ Pin"}</button></div>
+<div class="skf">Price from the last scan${SEC&&SEC.generated?" ("+esc(SEC.generated)+")":""}. Educational use only, not advice.</div></div>`;
+document.body.appendChild(el);
+el.addEventListener("click",e=>{if(e.target===el)skClose()});
+$("#skx").onclick=skClose;$("#skc").onclick=()=>{skClose();const [x]=findStock(r.s);openSym(r.s,r.g,x)};
+$("#skp").onclick=()=>{pins.has(r.s)?pins.delete(r.s):pins.add(r.s);save();$("#skp").textContent=pins.has(r.s)?"★ Pinned":"☆ Pin"};
+$("#skx").focus()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")skClose()});
 $("#q").addEventListener("input",srShow);$("#q").addEventListener("focus",srShow);
 $("#q").addEventListener("keydown",e=>{const b=$("#sr");if(e.key==="Escape"){srHide();return}if(b.hidden||!srList.length)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();srSel=(srSel+(e.key==="ArrowDown"?1:-1)+srList.length)%srList.length;b.querySelectorAll(".srr").forEach((el,i)=>el.classList.toggle("on",i===srSel))}else if(e.key==="Enter"){e.preventDefault();srOpen(srSel)}});
 document.addEventListener("click",e=>{const r=e.target.closest(".srr");if(r){srOpen(+r.dataset.sr);return}if(!e.target.closest(".sq"))srHide()});
