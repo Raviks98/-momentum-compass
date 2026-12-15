@@ -1,4 +1,4 @@
-"""Every stock with price history, grouped by sector, with price, 52-week range, 1-day move and a trigger / stop / targets.
+"""Every stock with price history, grouped by sector, with price, 52-week range, 1-day move (and 1-week move, last column) and a trigger / stop / targets.
 
 Where the levels come from (shown in the "Basis" column so nothing is hidden):
   D  the stock is on today's Daily base list (setting up or triggered): that scan's trigger, stop and targets
@@ -52,7 +52,8 @@ def build(frames, scan_liquid, grp, rs_map, daily_setups, pattern_rows, min_cr=0
         if lv:
             trig, sl, t2, t3 = (round(float(x), 2) for x in lv)
         rs = rs_map.get(s)
+        w1 = round((close / float(d.close.iloc[-6]) - 1) * 100, 2) if len(d) >= 6 and float(d.close.iloc[-6]) > 0 else None
         groups.setdefault(grp[s], []).append(
             [s, round(close, 2), round((close / prev - 1) * 100, 2), round(float(w.high.max()), 2), round(float(w.low.min()), 2),
-             trig, sl, t2, t3, code, None if rs is None else int(rs), 1 if s in scan_liquid else 0, round(val, 1)])
+             trig, sl, t2, t3, code, None if rs is None else int(rs), 1 if s in scan_liquid else 0, round(val, 1), w1])
     return dict(groups=groups)
