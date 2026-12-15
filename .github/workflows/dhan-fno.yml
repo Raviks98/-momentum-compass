@@ -1,0 +1,58 @@
+name: Dhan index options data
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = a few small test requests (run this first); quick = last 60 days; full = about 5 years"
+        type: choice
+        default: check
+        options:
+          - check
+          - quick
+          - full
+      underlying:
+        description: "Index"
+        type: choice
+        default: NIFTY
+        options:
+          - NIFTY
+          - BANKNIFTY
+          - SENSEX
+          - MIDCPNIFTY
+          - FINNIFTY
+      expiry_code:
+        description: "Expiry code for the options. 2 = the week after the nearest one"
+        type: string
+        default: "2"
+      reach:
+        description: "Strikes each side of the money to download (the check run shows how far the data goes)"
+        type: string
+        default: "3"
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt pyarrow
+      - name: Download
+        env:
+          DHAN_ACCESS_TOKEN: ${{ secrets.DHAN_ACCESS_TOKEN }}
+          DHAN_CLIENT_ID: ${{ secrets.DHAN_CLIENT_ID }}
+          DHAN_FNO_MODE: ${{ inputs.mode }}
+          DHAN_UNDER: ${{ inputs.underlying }}
+          DHAN_EXPIRY: ${{ inputs.expiry_code }}
+          DHAN_REACH: ${{ inputs.reach }}
+        run: python backend/dhan_fno_fetch.py
+      - name: Keep the downloaded bars for 5 days
+        if: ${{ inputs.mode != 'check' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dhan-fno-${{ inputs.underlying }}
+          path: dhan_fno_out/
+          retention-days: 5
