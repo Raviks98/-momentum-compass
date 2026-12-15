@@ -251,6 +251,11 @@ img.lgi{margin-right:-7px}
 .mvb{height:8px;border-radius:8px;background:var(--bad);overflow:hidden}.mvb i{display:block;height:100%;background:var(--good);border-radius:8px 0 0 8px}
 .ladn{font-size:11.5px;color:var(--mute);margin:10px 0 0;line-height:1.45}
 @media(max-width:560px){.ladb{grid-template-columns:repeat(2,1fr);padding-top:0}.ladm{display:none}.lads b{min-height:0}}
+.ovmap{display:flex;flex-direction:column}.ovmap .hm.ov{flex:1;grid-auto-rows:minmax(66px,1fr)}
+@media(max-width:699px){.hm.ov button:nth-child(n+17){display:none}}
+.ovrot{display:flex;flex-direction:column}.ovrot .lane{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}.ovrot .lane .lh{align-self:stretch}
+.ovrot .lane>.mute{display:block!important;font-size:11.5px}
+.ovrot .lane .rchip:nth-of-type(n+3){display:inline-block}.ovrot .lane .rchip:nth-of-type(n+4){display:none}
 .sq{position:relative}.sr{position:absolute;right:0;top:calc(100% + 8px);width:min(560px,92vw);background:#0f1544;border:1px solid rgba(139,108,246,.5);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.5);padding:6px;z-index:80;color:#e8ebff;text-align:left}
 .sr[hidden]{display:none}.srh,.srr{display:grid;grid-template-columns:minmax(0,1.5fr) .9fr .8fr .8fr .6fr;gap:8px;align-items:center;padding:8px 10px}
 .srh{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:#8e96c6;font-weight:700}.srr{border-radius:10px;cursor:pointer;font-size:13px}.srr small{display:block;color:#8e96c6;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -501,7 +506,7 @@ return back+`<h2>${esc(name)} <span class="mute" style="font-weight:400;font-siz
 <div class="card">${L.length?`<div class="scroll"><table><thead><tr>${th("s","Stock")}${th("c","Price",1)}${th("ch","1 day",1)}${th("dh","52-week high",1)}${th("lo","52-week low",1)}${th("tr","Trigger",1)}${th("dt","Status",1)}${th("rk","Stop",1)}<th class="r">Target 2x</th><th class="r">Target 3x</th><th>Basis</th>${th("rs","RS",1)}</tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="mute" style="margin:0">Nothing matches these filters right now.</p>'}</div>`}
 function heatmap(big){const G=(D&&D.leadership?LG():[]).filter(g=>g.rank!=null&&(!q||g.group.toUpperCase().includes(q)));
 if(!G.length)return"";const sc=G.map(g=>g.score),lo=Math.min(...sc),hi=Math.max(...sc),sp=Math.max(hi-lo,1);
-const T=[...G].sort((a,b)=>a.rank-b.rank).slice(0,big==="ov"?16:999);
+const T=[...G].sort((a,b)=>a.rank-b.rank).slice(0,big==="ov"?24:999);
 const tile=(g,i)=>{const t=(g.score-lo)/sp,h=Math.round(t*140),c=`hsl(${h},62%,${t>.45?42:50}%)`,b=`hsla(${h},70%,48%,.20)`;
 const arr=g.rank_chg>0?"▲":g.rank_chg<0?"▼":"–";
 return `<button data-hm="${esc(g.group)}" style="--hc:${c};--hb:${b}" title="${esc(g.group)} · rank ${g.rank} of ${g.total} · ${g.front} Front-runner${g.front===1?"":"s"} · ${esc(g.status)}"><span class="n">${esc(g.group)}</span><span class="v"><span>#${g.rank}${arr} ${g.front}FR</span><b>${g.score}</b></span></button>`};
