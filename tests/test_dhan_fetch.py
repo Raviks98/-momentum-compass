@@ -73,3 +73,11 @@ def test_fno_reply_parsing_and_strike_names():
         r, ok = fn.session_times(pd.Series([int(x.timestamp()) for x in t]) + shift)
         assert ok == 1.0 and str(r[0])[11:16] == "09:15"
     assert fn.failed({"status": "failure"}) and fn.failed(None) and not fn.failed({"data": {}})
+
+
+def test_option_date_windows():
+    import dhan_fno_fetch as fn
+    w = fn.opt_windows(dt.date(2026, 12, 15), 10, 1, 1)
+    assert all(a.weekday() < 5 and (b - a).days == 1 for a, b in w)
+    w = fn.opt_windows(dt.date(2026, 12, 15), 70, 30, 0)
+    assert all((b - a).days <= 30 for a, b in w) and w[-1][0] <= dt.date(2026, 12, 15)
