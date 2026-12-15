@@ -34,9 +34,12 @@ def test_forming_bar_is_dropped_and_last_bar_ends_at_1530():
     assert sl.drop_forming(x, pd.Timestamp("2026-12-14 15:35", tz="Asia/Kolkata")).index[-1].hour == 15
 
 
-def test_list_is_loaded_and_has_the_79_stocks():
-    lst = sl.load_list()
-    assert len(lst["symbols"]) == 79 and all("symbol" in x for x in lst["symbols"])
+def test_list_is_the_79_plus_104_stocks_without_repeats():
+    lst = sl.load_list()["symbols"]
+    names = [x["symbol"] for x in lst]
+    assert len(names) == len(set(names)) == 164 and all("symbol" in x for x in lst)
+    sets = [x["set"] for x in lst]
+    assert sets.count("yahoo79") + sets.count("both") == 79 and sets.count("dhan104") + sets.count("both") == 104
 
 
 def test_signal_record_follows_the_pine_levels():
