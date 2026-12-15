@@ -1,560 +1,1319 @@
 {
- "generated": "14 Dec 2026",
- "rule": "Swing Master test on your TradingView settings, about two years of 2-hour bars: at least 3 closed trades, win rate above 50% and profit factor above 2",
- "note": "Chosen from past results with few trades per stock. Past results do not promise future results.",
+ "generated": "15 Dec 2026",
+ "rule": "Stocks scanned for 2 hour Swing Master signals: the 79 stocks from the 2-year test (3+ trades, win rate above 50%, profit factor above 2) plus the 104 stocks from the 5-year Dhan test (11:15 signals only, 4+ trades, win rate above 40%, profit factor above 1.8)",
+ "note": "Chosen from past results with few trades per stock. In later-period tests these picks did worse than random stocks. Past results do not promise future results.",
  "symbols": [
-  {
-   "symbol": "WELCORP",
-   "trades": 5,
-   "win": 100.0,
-   "pf": null,
-   "avg_r": 2.51
-  },
   {
    "symbol": "NATIONALUM",
    "trades": 4,
    "win": 100.0,
    "pf": null,
-   "avg_r": 2.04
+   "avg_r": 2.04,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "INDNIPPON",
+   "trades": 4,
+   "win": 100.0,
+   "pf": null,
+   "avg_r": 1.93,
+   "set": "both"
   },
   {
    "symbol": "KIRLOSENG",
    "trades": 3,
    "win": 100.0,
    "pf": null,
-   "avg_r": 1.93
+   "avg_r": 1.93,
+   "set": "yahoo79"
   },
   {
    "symbol": "LAURUSLABS",
    "trades": 3,
    "win": 100.0,
    "pf": null,
-   "avg_r": 2.03
+   "avg_r": 2.03,
+   "set": "yahoo79"
   },
   {
    "symbol": "MANAKALUCO",
    "trades": 3,
    "win": 100.0,
    "pf": null,
-   "avg_r": 2.14
+   "avg_r": 2.14,
+   "set": "yahoo79"
   },
   {
    "symbol": "MENONBE",
    "trades": 3,
    "win": 100.0,
    "pf": null,
-   "avg_r": 1.83
+   "avg_r": 1.83,
+   "set": "yahoo79"
   },
   {
    "symbol": "SHREEJISPG",
    "trades": 3,
    "win": 100.0,
    "pf": null,
-   "avg_r": 2.07
+   "avg_r": 2.07,
+   "set": "yahoo79"
   },
   {
    "symbol": "SHREEPUSHK",
    "trades": 3,
    "win": 100.0,
    "pf": null,
-   "avg_r": 2.2
+   "avg_r": 2.2,
+   "set": "yahoo79"
   },
   {
-   "symbol": "GABRIEL",
+   "symbol": "POWERMECH",
    "trades": 6,
-   "win": 66.7,
-   "pf": 7.83,
-   "avg_r": 1.14
+   "win": 83.3,
+   "pf": 9.91,
+   "avg_r": 1.49,
+   "set": "dhan104"
   },
   {
-   "symbol": "TANLA",
+   "symbol": "CASTROLIND",
    "trades": 5,
    "win": 80.0,
-   "pf": 7.66,
-   "avg_r": 1.33
+   "pf": 9.03,
+   "avg_r": 1.61,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "BANCOINDIA",
+   "trades": 5,
+   "win": 80.0,
+   "pf": 7.95,
+   "avg_r": 1.39,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "CEMPRO",
+   "trades": 5,
+   "win": 80.0,
+   "pf": 7.67,
+   "avg_r": 1.33,
+   "set": "dhan104"
   },
   {
    "symbol": "DELTACORP",
    "trades": 3,
    "win": 66.7,
    "pf": 7.51,
-   "avg_r": 2.17
+   "avg_r": 2.17,
+   "set": "yahoo79"
   },
   {
    "symbol": "DIACABS",
    "trades": 4,
    "win": 75.0,
    "pf": 7.44,
-   "avg_r": 1.61
+   "avg_r": 1.61,
+   "set": "yahoo79"
   },
   {
    "symbol": "SIGIND",
    "trades": 4,
    "win": 75.0,
    "pf": 7.41,
-   "avg_r": 1.6
+   "avg_r": 1.6,
+   "set": "yahoo79"
   },
   {
-   "symbol": "INDNIPPON",
-   "trades": 5,
-   "win": 80.0,
-   "pf": 7.16,
-   "avg_r": 1.23
+   "symbol": "BIRLACABLE",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.94,
+   "avg_r": 1.48,
+   "set": "both"
   },
   {
    "symbol": "POONAWALLA",
    "trades": 4,
    "win": 75.0,
    "pf": 6.93,
-   "avg_r": 1.48
+   "avg_r": 1.48,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "SMARTLINK",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.74,
+   "avg_r": 1.43,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "FORCEMOT",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.72,
+   "avg_r": 1.43,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "BANKINDIA",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.7,
+   "avg_r": 1.43,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "FINEORG",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.68,
+   "avg_r": 1.42,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "CANFINHOME",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.51,
+   "avg_r": 1.38,
+   "set": "dhan104"
   },
   {
    "symbol": "SBIN",
    "trades": 4,
    "win": 75.0,
    "pf": 6.33,
-   "avg_r": 1.33
+   "avg_r": 1.33,
+   "set": "yahoo79"
   },
   {
-   "symbol": "DCBBANK",
+   "symbol": "AMBER",
    "trades": 4,
    "win": 75.0,
-   "pf": 6.13,
-   "avg_r": 1.28
+   "pf": 6.29,
+   "avg_r": 1.32,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "KOTYARK",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.2,
+   "avg_r": 1.3,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "RPPL",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.16,
+   "avg_r": 1.29,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "KARURVYSYA",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.15,
+   "avg_r": 1.29,
+   "set": "both"
+  },
+  {
+   "symbol": "VBL",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.11,
+   "avg_r": 1.28,
+   "set": "both"
+  },
+  {
+   "symbol": "MIDHANI",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.09,
+   "avg_r": 1.27,
+   "set": "dhan104"
   },
   {
    "symbol": "RPEL",
    "trades": 3,
    "win": 66.7,
    "pf": 6.06,
-   "avg_r": 1.69
+   "avg_r": 1.69,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "PNB",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 6.04,
+   "avg_r": 1.26,
+   "set": "dhan104"
   },
   {
    "symbol": "LTF",
    "trades": 4,
    "win": 75.0,
    "pf": 6.03,
-   "avg_r": 1.26
+   "avg_r": 1.26,
+   "set": "yahoo79"
   },
   {
    "symbol": "BLSE",
    "trades": 4,
    "win": 75.0,
    "pf": 5.93,
-   "avg_r": 1.23
+   "avg_r": 1.23,
+   "set": "yahoo79"
   },
   {
    "symbol": "MFSL",
    "trades": 4,
    "win": 75.0,
    "pf": 5.92,
-   "avg_r": 1.23
+   "avg_r": 1.23,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "ADANIENSOL",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.92,
+   "avg_r": 1.23,
+   "set": "dhan104"
   },
   {
    "symbol": "HFCL",
    "trades": 4,
    "win": 75.0,
    "pf": 5.82,
-   "avg_r": 1.2
+   "avg_r": 1.2,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "IZMO",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.79,
+   "avg_r": 1.2,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "NAZARA",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.76,
+   "avg_r": 1.19,
+   "set": "dhan104"
   },
   {
    "symbol": "DYCL",
    "trades": 4,
    "win": 75.0,
    "pf": 5.74,
-   "avg_r": 1.18
+   "avg_r": 1.18,
+   "set": "yahoo79"
   },
   {
    "symbol": "JGCHEM",
    "trades": 3,
    "win": 66.7,
    "pf": 5.74,
-   "avg_r": 1.58
+   "avg_r": 1.58,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "ABCAPITAL",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.7,
+   "avg_r": 1.18,
+   "set": "dhan104"
   },
   {
    "symbol": "TATASTEEL",
    "trades": 4,
    "win": 75.0,
    "pf": 5.68,
-   "avg_r": 1.17
+   "avg_r": 1.17,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "GENESYS",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.63,
+   "avg_r": 1.16,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "YESBANK",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.62,
+   "avg_r": 1.16,
+   "set": "dhan104"
   },
   {
    "symbol": "SBICARD",
    "trades": 3,
    "win": 66.7,
    "pf": 5.58,
-   "avg_r": 1.53
+   "avg_r": 1.53,
+   "set": "yahoo79"
   },
   {
    "symbol": "OLAELEC",
    "trades": 4,
    "win": 75.0,
    "pf": 5.53,
-   "avg_r": 1.13
+   "avg_r": 1.13,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "UJJIVANSFB",
+   "trades": 4,
+   "win": 75.0,
+   "pf": 5.45,
+   "avg_r": 1.11,
+   "set": "dhan104"
   },
   {
    "symbol": "UNIONBANK",
    "trades": 3,
    "win": 66.7,
    "pf": 5.08,
-   "avg_r": 1.36
+   "avg_r": 1.36,
+   "set": "yahoo79"
   },
   {
-   "symbol": "M&MFIN",
-   "trades": 3,
-   "win": 66.7,
-   "pf": 4.8,
-   "avg_r": 1.27
-  },
-  {
-   "symbol": "VBL",
-   "trades": 3,
-   "win": 66.7,
-   "pf": 4.48,
-   "avg_r": 1.16
+   "symbol": "ELECON",
+   "trades": 5,
+   "win": 80.0,
+   "pf": 4.59,
+   "avg_r": 1.23,
+   "set": "dhan104"
   },
   {
    "symbol": "TOTAL",
    "trades": 3,
    "win": 66.7,
    "pf": 4.35,
-   "avg_r": 1.12
+   "avg_r": 1.12,
+   "set": "yahoo79"
   },
   {
    "symbol": "TRENT",
    "trades": 3,
    "win": 66.7,
    "pf": 4.35,
-   "avg_r": 1.12
+   "avg_r": 1.12,
+   "set": "yahoo79"
   },
   {
    "symbol": "PVP",
    "trades": 7,
    "win": 57.1,
    "pf": 4.34,
-   "avg_r": 1.47
+   "avg_r": 1.47,
+   "set": "yahoo79"
   },
   {
    "symbol": "KSCL",
    "trades": 3,
    "win": 66.7,
    "pf": 4.34,
-   "avg_r": 1.11
-  },
-  {
-   "symbol": "SKYGOLD",
-   "trades": 3,
-   "win": 66.7,
-   "pf": 4.26,
-   "avg_r": 1.09
+   "avg_r": 1.11,
+   "set": "yahoo79"
   },
   {
    "symbol": "SMSPHARMA",
    "trades": 3,
    "win": 66.7,
    "pf": 4.25,
-   "avg_r": 1.08
+   "avg_r": 1.08,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "FACT",
+   "trades": 6,
+   "win": 66.7,
+   "pf": 4.22,
+   "avg_r": 1.07,
+   "set": "dhan104"
   },
   {
    "symbol": "FLUOROCHEM",
    "trades": 3,
    "win": 66.7,
    "pf": 4.22,
-   "avg_r": 1.07
+   "avg_r": 1.07,
+   "set": "yahoo79"
   },
   {
    "symbol": "PARAS",
    "trades": 3,
    "win": 66.7,
    "pf": 4.16,
-   "avg_r": 1.05
+   "avg_r": 1.05,
+   "set": "yahoo79"
   },
   {
    "symbol": "ORIENTHOT",
    "trades": 3,
    "win": 66.7,
    "pf": 4.11,
-   "avg_r": 1.04
+   "avg_r": 1.04,
+   "set": "yahoo79"
   },
   {
-   "symbol": "TCS",
-   "trades": 3,
+   "symbol": "IRCTC",
+   "trades": 6,
    "win": 66.7,
-   "pf": 4.06,
-   "avg_r": 1.02
+   "pf": 4.04,
+   "avg_r": 1.01,
+   "set": "dhan104"
   },
   {
-   "symbol": "MOTILALOFS",
-   "trades": 3,
+   "symbol": "SKYGOLD",
+   "trades": 6,
    "win": 66.7,
-   "pf": 4.05,
-   "avg_r": 1.02
-  },
-  {
-   "symbol": "STAR",
-   "trades": 3,
-   "win": 66.7,
-   "pf": 3.99,
-   "avg_r": 1.0
+   "pf": 4.01,
+   "avg_r": 1.06,
+   "set": "both"
   },
   {
    "symbol": "ADFFOODS",
    "trades": 3,
    "win": 66.7,
    "pf": 3.97,
-   "avg_r": 0.99
+   "avg_r": 0.99,
+   "set": "yahoo79"
   },
   {
    "symbol": "TATAELXSI",
    "trades": 3,
    "win": 66.7,
    "pf": 3.97,
-   "avg_r": 0.99
+   "avg_r": 0.99,
+   "set": "yahoo79"
   },
   {
    "symbol": "IMFA",
    "trades": 3,
    "win": 66.7,
    "pf": 3.92,
-   "avg_r": 0.97
+   "avg_r": 0.97,
+   "set": "yahoo79"
   },
   {
    "symbol": "PRIVISCL",
    "trades": 3,
    "win": 66.7,
    "pf": 3.92,
-   "avg_r": 0.97
+   "avg_r": 0.97,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "LUPIN",
+   "trades": 6,
+   "win": 66.7,
+   "pf": 3.91,
+   "avg_r": 0.97,
+   "set": "dhan104"
   },
   {
    "symbol": "AUROPHARMA",
    "trades": 3,
    "win": 66.7,
    "pf": 3.91,
-   "avg_r": 0.97
-  },
-  {
-   "symbol": "CYBERTECH",
-   "trades": 3,
-   "win": 66.7,
-   "pf": 3.89,
-   "avg_r": 0.96
+   "avg_r": 0.97,
+   "set": "yahoo79"
   },
   {
    "symbol": "MANAPPURAM",
    "trades": 3,
    "win": 66.7,
    "pf": 3.86,
-   "avg_r": 0.95
+   "avg_r": 0.95,
+   "set": "yahoo79"
   },
   {
    "symbol": "SHARDACROP",
    "trades": 3,
    "win": 66.7,
    "pf": 3.82,
-   "avg_r": 0.94
+   "avg_r": 0.94,
+   "set": "yahoo79"
   },
   {
    "symbol": "GANESHBE",
    "trades": 3,
    "win": 66.7,
    "pf": 3.81,
-   "avg_r": 0.94
+   "avg_r": 0.94,
+   "set": "yahoo79"
   },
   {
    "symbol": "SAIL",
    "trades": 3,
    "win": 66.7,
    "pf": 3.8,
-   "avg_r": 0.93
+   "avg_r": 0.93,
+   "set": "yahoo79"
   },
   {
    "symbol": "ATALREAL",
    "trades": 3,
    "win": 66.7,
    "pf": 3.78,
-   "avg_r": 0.93
+   "avg_r": 0.93,
+   "set": "yahoo79"
   },
   {
    "symbol": "IDBI",
    "trades": 3,
    "win": 66.7,
    "pf": 3.72,
-   "avg_r": 0.91
+   "avg_r": 0.91,
+   "set": "yahoo79"
   },
   {
    "symbol": "KRISHANA",
    "trades": 3,
    "win": 66.7,
    "pf": 3.72,
-   "avg_r": 0.9
+   "avg_r": 0.9,
+   "set": "yahoo79"
   },
   {
    "symbol": "CONCOR",
    "trades": 3,
    "win": 66.7,
    "pf": 3.7,
-   "avg_r": 0.9
+   "avg_r": 0.9,
+   "set": "yahoo79"
   },
   {
    "symbol": "ACUTAAS",
    "trades": 3,
    "win": 66.7,
    "pf": 3.6,
-   "avg_r": 0.87
-  },
-  {
-   "symbol": "CAMLINFINE",
-   "trades": 3,
-   "win": 66.7,
-   "pf": 3.6,
-   "avg_r": 0.96
+   "avg_r": 0.87,
+   "set": "yahoo79"
   },
   {
    "symbol": "AKUMS",
    "trades": 3,
    "win": 66.7,
    "pf": 3.57,
-   "avg_r": 0.86
+   "avg_r": 0.86,
+   "set": "yahoo79"
   },
   {
-   "symbol": "KARURVYSYA",
+   "symbol": "AGI",
    "trades": 5,
    "win": 60.0,
-   "pf": 3.55,
-   "avg_r": 1.02
+   "pf": 3.51,
+   "avg_r": 1.01,
+   "set": "dhan104"
   },
   {
    "symbol": "LUMAXTECH",
    "trades": 3,
    "win": 66.7,
    "pf": 3.49,
-   "avg_r": 0.83
+   "avg_r": 0.83,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "NFL",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.48,
+   "avg_r": 1.04,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "SUVEN",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.48,
+   "avg_r": 0.99,
+   "set": "dhan104"
   },
   {
    "symbol": "DCMSHRIRAM",
    "trades": 3,
    "win": 66.7,
    "pf": 3.48,
-   "avg_r": 0.83
+   "avg_r": 0.83,
+   "set": "yahoo79"
   },
   {
-   "symbol": "BHEL",
+   "symbol": "DEEPAKFERT",
    "trades": 5,
    "win": 60.0,
-   "pf": 3.47,
-   "avg_r": 0.99
+   "pf": 3.46,
+   "avg_r": 0.98,
+   "set": "both"
   },
   {
    "symbol": "MUFTI",
    "trades": 3,
    "win": 66.7,
    "pf": 3.39,
-   "avg_r": 0.8
+   "avg_r": 0.8,
+   "set": "yahoo79"
   },
   {
-   "symbol": "BIRLACABLE",
+   "symbol": "REPCOHOME",
    "trades": 5,
    "win": 60.0,
-   "pf": 3.35,
-   "avg_r": 0.94
+   "pf": 3.37,
+   "avg_r": 0.95,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "DCBBANK",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.32,
+   "avg_r": 0.93,
+   "set": "both"
   },
   {
    "symbol": "NDRAUTO",
    "trades": 3,
    "win": 66.7,
    "pf": 3.29,
-   "avg_r": 0.76
+   "avg_r": 0.76,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "SURYAROSNI",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.27,
+   "avg_r": 0.91,
+   "set": "dhan104"
   },
   {
    "symbol": "LGBBROSLTD",
    "trades": 3,
    "win": 66.7,
    "pf": 3.26,
-   "avg_r": 0.75
+   "avg_r": 0.75,
+   "set": "yahoo79"
   },
   {
    "symbol": "BLKASHYAP",
    "trades": 3,
    "win": 66.7,
    "pf": 3.23,
-   "avg_r": 0.74
+   "avg_r": 0.74,
+   "set": "yahoo79"
   },
   {
    "symbol": "FAZE3Q",
    "trades": 3,
    "win": 66.7,
    "pf": 3.19,
-   "avg_r": 0.73
+   "avg_r": 0.73,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "BEML",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.16,
+   "avg_r": 0.86,
+   "set": "dhan104"
   },
   {
    "symbol": "KAJARIACER",
    "trades": 3,
    "win": 66.7,
    "pf": 3.15,
-   "avg_r": 0.92
+   "avg_r": 0.92,
+   "set": "yahoo79"
   },
   {
-   "symbol": "GMRP&UI",
-   "trades": 3,
-   "win": 66.7,
-   "pf": 3.11,
-   "avg_r": 0.7
+   "symbol": "CHOICEIN",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.13,
+   "avg_r": 0.85,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "NCC",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.1,
+   "avg_r": 0.84,
+   "set": "dhan104"
   },
   {
    "symbol": "EIDPARRY",
    "trades": 5,
    "win": 60.0,
    "pf": 3.09,
-   "avg_r": 0.83
+   "avg_r": 0.83,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "ANGELONE",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 3.02,
+   "avg_r": 0.84,
+   "set": "dhan104"
   },
   {
    "symbol": "ETERNAL",
    "trades": 3,
    "win": 66.7,
    "pf": 3.02,
-   "avg_r": 0.67
+   "avg_r": 0.67,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "J&KBANK",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.98,
+   "avg_r": 0.79,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "BETA",
+   "trades": 7,
+   "win": 57.1,
+   "pf": 2.96,
+   "avg_r": 0.84,
+   "set": "dhan104"
   },
   {
    "symbol": "BEL",
    "trades": 5,
    "win": 60.0,
    "pf": 2.96,
-   "avg_r": 0.79
+   "avg_r": 0.79,
+   "set": "yahoo79"
   },
   {
    "symbol": "ADANIPOWER",
    "trades": 5,
    "win": 60.0,
    "pf": 2.94,
-   "avg_r": 0.87
+   "avg_r": 0.87,
+   "set": "yahoo79"
   },
   {
-   "symbol": "DEEPAKFERT",
+   "symbol": "CAMLINFINE",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.9,
+   "avg_r": 0.76,
+   "set": "both"
+  },
+  {
+   "symbol": "GSFC",
    "trades": 5,
    "win": 60.0,
    "pf": 2.89,
-   "avg_r": 0.76
+   "avg_r": 0.76,
+   "set": "dhan104"
   },
   {
    "symbol": "MAHABANK",
    "trades": 5,
    "win": 60.0,
    "pf": 2.87,
-   "avg_r": 0.75
+   "avg_r": 0.75,
+   "set": "yahoo79"
   },
   {
-   "symbol": "63MOONS",
-   "trades": 3,
-   "win": 66.7,
-   "pf": 2.54,
-   "avg_r": 0.51
+   "symbol": "WELCORP",
+   "trades": 7,
+   "win": 57.1,
+   "pf": 2.85,
+   "avg_r": 0.79,
+   "set": "both"
+  },
+  {
+   "symbol": "ALLDIGI",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.84,
+   "avg_r": 0.92,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "CANTABIL",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.79,
+   "avg_r": 0.72,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "INDIANB",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.79,
+   "avg_r": 0.71,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "KINGFA",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.79,
+   "avg_r": 0.71,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "HEGAM",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.73,
+   "avg_r": 0.69,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "NAVKARCORP",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.73,
+   "avg_r": 0.69,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "IFCI",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.72,
+   "avg_r": 0.69,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "CYBERTECH",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.67,
+   "avg_r": 0.67,
+   "set": "both"
+  },
+  {
+   "symbol": "ASTERDM",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.6,
+   "avg_r": 0.65,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "LUXIND",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.57,
+   "avg_r": 0.79,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "SMLMAH",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.52,
+   "avg_r": 0.61,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "MOTILALOFS",
+   "trades": 5,
+   "win": 60.0,
+   "pf": 2.51,
+   "avg_r": 0.75,
+   "set": "both"
   },
   {
    "symbol": "BANKBARODA",
    "trades": 5,
    "win": 60.0,
    "pf": 2.41,
-   "avg_r": 0.61
+   "avg_r": 0.61,
+   "set": "yahoo79"
+  },
+  {
+   "symbol": "STYRENIX",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.41,
+   "avg_r": 0.71,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "COALINDIA",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.38,
+   "avg_r": 0.71,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "IFGLEXPOR",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.3,
+   "avg_r": 0.65,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "TITAGARH",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.3,
+   "avg_r": 0.65,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "JUBLINGREA",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.27,
+   "avg_r": 0.64,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "NATCOPHARM",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.26,
+   "avg_r": 0.63,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "JAGRAN",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.24,
+   "avg_r": 0.63,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "ESSARSHPNG",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.23,
+   "avg_r": 0.61,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "PARADEEP",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.23,
+   "avg_r": 0.62,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "JKIL",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.22,
+   "avg_r": 0.61,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "IRCON",
+   "trades": 6,
+   "win": 50.0,
+   "pf": 2.21,
+   "avg_r": 0.6,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "HINDPETRO",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.19,
+   "avg_r": 0.6,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "MARUTI",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.17,
+   "avg_r": 0.58,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "63MOONS",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.14,
+   "avg_r": 0.57,
+   "set": "both"
+  },
+  {
+   "symbol": "SOUTHBANK",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.14,
+   "avg_r": 0.57,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "BHEL",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.1,
+   "avg_r": 0.55,
+   "set": "both"
+  },
+  {
+   "symbol": "MPSLTD",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.09,
+   "avg_r": 0.55,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "M&MFIN",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.07,
+   "avg_r": 0.53,
+   "set": "both"
+  },
+  {
+   "symbol": "PPLPHARMA",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.04,
+   "avg_r": 0.52,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "SAFARI",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.04,
+   "avg_r": 0.53,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "ADANIPORTS",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.02,
+   "avg_r": 0.51,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "ASAL",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.02,
+   "avg_r": 0.51,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "SHALPAINTS",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.02,
+   "avg_r": 0.52,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "GMRP&UI",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 2.0,
+   "avg_r": 0.5,
+   "set": "both"
+  },
+  {
+   "symbol": "RVNL",
+   "trades": 8,
+   "win": 50.0,
+   "pf": 1.99,
+   "avg_r": 0.5,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "STAR",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.99,
+   "avg_r": 0.49,
+   "set": "both"
+  },
+  {
+   "symbol": "BAJAJHLDNG",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.97,
+   "avg_r": 0.49,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "NETWEB",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.97,
+   "avg_r": 0.49,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "REDINGTON",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.97,
+   "avg_r": 0.49,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "WELENT",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.97,
+   "avg_r": 0.48,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "ABREL",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.96,
+   "avg_r": 0.48,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "SANGHVIMOV",
+   "trades": 6,
+   "win": 50.0,
+   "pf": 1.95,
+   "avg_r": 0.48,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "INOXWIND",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.95,
+   "avg_r": 0.53,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "TDPOWERSYS",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.95,
+   "avg_r": 0.48,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "JKPAPER",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.94,
+   "avg_r": 0.47,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "BECTORFOOD",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.93,
+   "avg_r": 0.47,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "TCS",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.91,
+   "avg_r": 0.45,
+   "set": "both"
+  },
+  {
+   "symbol": "SUPRIYA",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.91,
+   "avg_r": 0.45,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "NAUKRI",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.9,
+   "avg_r": 0.45,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "NITINSPIN",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.88,
+   "avg_r": 0.44,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "KRBL",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.87,
+   "avg_r": 0.43,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "GABRIEL",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.85,
+   "avg_r": 0.43,
+   "set": "both"
+  },
+  {
+   "symbol": "ARVIND",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.85,
+   "avg_r": 0.42,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "TANLA",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.83,
+   "avg_r": 0.42,
+   "set": "both"
+  },
+  {
+   "symbol": "GIPCL",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.83,
+   "avg_r": 0.41,
+   "set": "dhan104"
+  },
+  {
+   "symbol": "SHAKTIPUMP",
+   "trades": 4,
+   "win": 50.0,
+   "pf": 1.82,
+   "avg_r": 0.5,
+   "set": "dhan104"
   }
  ]
 }
