@@ -311,6 +311,14 @@ def live_update(path, setups, frames, stance, fin, now):
         a = arr.get(s["symbol"])
         if a is not None and a[0][-1] > np.datetime64(s["signal"]):
             s["live_open"], s["live"], s["live_day"] = float(a[1][-1]), float(a[4][-1]), str(a[0][-1])
+    # stocks that opened above their stop today count as bought for the screen until the day is recorded
+    st["today"] = []
+    for s in st["pending"]:
+        if s.get("live_open"):
+            q = _open(s, s["live_open"], s["live_day"])
+            if q:
+                q["last"], q["prov"] = float(s["live"]), True
+                st["today"].append(q)
     # latest prices for the open positions (a half-finished bar still shows the live price)
     for p in st["positions"]:
         a = arr.get(p["symbol"])
