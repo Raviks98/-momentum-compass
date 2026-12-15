@@ -1,4 +1,4 @@
-"""Momentum Compass backend: leadership board, base-breakout scan, market gauge."""
+"""SectorPulse backend: leadership board, base-breakout scan, market gauge."""
 import json
 import time
 import datetime as dt
