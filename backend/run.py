@@ -709,6 +709,11 @@ def intraday():
         print(tf, "symbols:", len(frames), "triggers:", len(out[tf]["triggers"]),
               "setting up:", len(out[tf]["setting_up"]))
     ledger.save(OUT / "ledger_intraday.json", ledger.prune(led, now))
+    try:
+        import portfolio
+        dump("portfolio_2h.json", portfolio.live_2h(OUT / "portfolio_2h.json", led, now))
+    except Exception as ex:
+        print("2h portfolio skipped:", ex)
     now = dt.datetime.now(IST)
     try:
         charts["generated"] = now.strftime("%d %b %Y, %H:%M IST")

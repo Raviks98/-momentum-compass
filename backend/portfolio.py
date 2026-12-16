@@ -332,3 +332,79 @@ def live_update(path, setups, frames, stance, fin, now):
     st["updated"] = now.strftime("%d %b %Y, %H:%M IST")
     st["summary"] = summarise(st)
     return st
+
+
+def live_2h(path, entries, now):
+    """Separate paper portfolio for Swing Master 2 hour signals: 10 slots of PER, one stock per slot.
+    Each signal is bought at the signal bar close price saved in the Live record and leaves exactly as the Live record says
+    (half at 2R, the rest trails the candle low). Signals that arrive while all slots are full are skipped. State in portfolio_2h.json."""
+    sw = sorted((e for e in entries if e.get("sw")), key=lambda e: (e.get("ts") or 0, e.get("s", "")))
+    day = now.strftime("%Y-%m-%d")
+    st = load(path)
+    if st is None:
+        st = _blank(day)
+        st["seen"] = []
+        st["pending"] = []
+    st.setdefault("seen", [])
+    st.setdefault("pending", [])
+    byid = {e["id"]: e for e in sw}
+    seen = set(st["seen"])
+    # 1. settle open positions from the Live record
+    keep = []
+    for p in st["positions"]:
+        e = byid.get(p["id"])
+        if e is None:
+            keep.append(p)
+            continue
+        if e.get("o") == "skip":
+            _log(st, day, "skip", f"Skipped {p['symbol']}: the next bar opened at or below the stop")
+            continue
+        if e.get("o") != "open" and e.get("r") is not None:
+            risk = p["entry"] - p["stop"]
+            r = float(e["r"])
+            price = p["entry"] + r * risk
+            pnl = p["qty"] * r * risk
+            why = {"target": "target", "stop": "stop"}.get(e["o"], "time")
+            st["closed"].append(dict(symbol=p["symbol"], group=p.get("group", ""), tf="2h", signal=p["signal"], entry_date=p["entry_date"],
+                                     entry=round(p["entry"], 2), qty=p["qty"], stop=round(p["stop"], 2), target=round(p["target"], 2),
+                                     exit_date=day, exit=round(float(price), 2), reason=why, pnl=round(float(pnl), 2),
+                                     pct=round(r * risk / p["entry"] * 100, 2), r=round(r, 2),
+                                     days=(pd.Timestamp(day) - pd.Timestamp(p["entry_date"])).days))
+            word = {"target": "reached 2R and finished", "stop": "stopped out"}.get(e["o"], "ended on time")
+            _log(st, day, "sell", f"{p['symbol']} {word}, {'+' if pnl >= 0 else '-'}₹{abs(pnl):,.0f} ({r:+.2f}R)")
+            continue
+        if e.get("lp") is not None:
+            p["last"] = float(e["lp"])
+        keep.append(p)
+    st["positions"] = keep
+    # 2. new signals: fill free slots in order of arrival
+    held = {p["symbol"] for p in st["positions"]}
+    for e in sw:
+        if e["id"] in seen:
+            continue
+        seen.add(e["id"])
+        if e.get("o") != "open":
+            continue  # already finished before the portfolio saw it: ignore
+        o, stp = float(e["e"]), float(e["st"])
+        if len(st["positions"]) >= SLOTS or e["s"] in held:
+            _log(st, day, "skip", f"Skipped {e['s']}: {'no free slot' if len(st['positions']) >= SLOTS else 'already held'}")
+            continue
+        qty = int(PER // o) if o > 0 else 0
+        if qty < 1 or o <= stp:
+            continue
+        held.add(e["s"])
+        st["positions"].append(dict(id=e["id"], symbol=e["s"], group=e.get("g", ""), tf="2h", signal=e["b"], entry_date=str(e["b"])[:10],
+                                    entry=o, qty=qty, stop=stp, target=float(e["t2"]), max=0, bars=0, last=float(e.get("lp") or o),
+                                    rs=e.get("rs"), risk=e.get("rk"), bar=str(e["b"])[11:16]))
+        _log(st, day, "buy", f"Bought {e['s']} (2 hour signal), {qty} shares at ₹{o:,.2f}")
+    st["seen"] = sorted(seen)[-600:]
+    real = sum(c["pnl"] for c in st["closed"])
+    unreal = sum(p["qty"] * (p["last"] - p["entry"]) for p in st["positions"])
+    if not st["equity"] or st["equity"][-1]["d"] != day:
+        st["equity"].append(dict(d=day, eq=0))
+    st["equity"][-1]["eq"] = round(float(CAP + real + unreal), 0)
+    del st["equity"][:-800]
+    st["last_date"] = day
+    st["updated"] = now.strftime("%d %b %Y, %H:%M IST")
+    st["summary"] = summarise(st)
+    return st
