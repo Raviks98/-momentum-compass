@@ -27,4 +27,4 @@ jobs:
           git add docs/data
           git diff --cached --quiet && exit 0
           git commit -m "Live data"
-          for i in 1 2 3; do git pull --rebase && git push && break || sleep 5; done
+          for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done

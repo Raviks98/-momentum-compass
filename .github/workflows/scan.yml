@@ -28,5 +28,5 @@ jobs:
           git add docs/data
           if git diff --cached --quiet; then echo "No changes"; else
             git commit -m "data: $(TZ=Asia/Kolkata date +'%Y-%m-%d %H:%M IST')"
-            for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 5; done
+            for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
           fi
