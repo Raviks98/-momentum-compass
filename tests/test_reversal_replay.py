@@ -52,3 +52,31 @@ def test_trades_match_the_lab_rule_counts_and_stats_are_consistent():
     assert sm["trades"] == len(rows) == len(out["trades"]) and out["curve"][-1][1] == round(sm["total_pnl"])
     assert sm["max_drawdown"] <= 0 and sm["best_trade"]["pct"] >= sm["worst_trade"]["pct"]
     assert out["summary"]["train"]["trades"] + out["summary"]["test"]["trades"] == sm["trades"]
+
+
+def test_stop_exit_cases():
+    o = np.full(75, 100.0); l = np.full(75, 99.0)
+    assert RR.stop_exit(o, l, 12, 72, 95.0) == (100.0, False)               # never reached: sold at the 15:15 open
+    l2 = l.copy(); l2[30] = 94.0
+    assert RR.stop_exit(o, l2, 12, 72, 95.0) == (95.0, True)                # reached inside a bar: sold at the stop
+    o2 = o.copy(); o2[30] = 93.0
+    assert RR.stop_exit(o2, l2, 12, 72, 95.0) == (93.0, True)               # opened below the stop: sold at the open
+    l3 = l.copy(); l3[12] = 94.0
+    assert RR.stop_exit(o, l3, 12, 72, 95.0)[1] is True                     # hit in the entry bar itself
+    l4 = l.copy(); l4[72] = 50.0
+    assert RR.stop_exit(o, l4, 12, 72, 95.0)[1] is False                    # the 15:15 bar is the exit, not a stop test
+
+
+def test_stop_study_is_consistent_with_the_plain_trades():
+    df = make()
+    syms, days, A = L.build(df)
+    valid, avgval, prevc, dvol, cumv = L.prepare(syms, days, A)
+    cut = int(len(days) * L.TRAIN_SHARE)
+    rows, meta = RR.trades_table(syms, days, A, valid, avgval, prevc, dvol, cumv, cut)
+    out = RR.build(rows, meta, "a", "b", "c", "d")
+    v = {x["key"]: x for x in out["stops"]["variants"]}
+    assert v["none"]["all"]["trades"] == len(rows)
+    assert abs(v["none"]["all"]["avg_net_pct"] - out["summary"]["all"]["avg_net_pct"]) < 0.002     # no stop = the plain list
+    assert all(len(t) == 13 for t in out["trades"])
+    assert v["low"]["all"]["stopped_pct"] >= v["low6"]["all"]["stopped_pct"]                        # a wider stop is hit less often
+    assert all(r["v"]["low"][2] <= r["ent"] + 1e-6 for r in rows)                                    # the stop is never above the entry
