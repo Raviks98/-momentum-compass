@@ -1,0 +1,52 @@
+name: Market regime lab
+on:
+  workflow_dispatch:
+    inputs:
+      reuse_run_id:
+        description: "The run number of the full ABCD 5-minute test whose saved bars are used (the long number after /runs/)"
+        default: "49977633358"
+      days:
+        description: "Calendar days of index bars to download from Dhan (730 = about 2 years)"
+        default: "730"
+permissions:
+  contents: write
+  actions: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt pyarrow
+      - run: python -m pytest -q tests/test_intraday_lab.py tests/test_regime_lab.py
+      - name: Get the 5-minute stock bars saved by the earlier run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.reuse_run_id }}" -n abcd-5m -D dhan_out5
+      - name: Download 5-minute index bars (Nifty 50, Bank Nifty, Nifty 500 ...)
+        continue-on-error: true
+        env:
+          DHAN_ACCESS_TOKEN: ${{ secrets.DHAN_ACCESS_TOKEN }}
+          DHAN_CLIENT_ID: ${{ secrets.DHAN_CLIENT_ID }}
+          ABCD_DAYS: ${{ inputs.days }}
+        run: python backend/abcd_index_fetch.py
+      - name: Run the regime lab
+        run: python backend/regime_lab.py
+      - name: Keep the index bars for 5 days
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: abcd-index-5m
+          path: dhan_out5/abcd_index_5m.parquet
+          retention-days: 5
+      - name: Commit the summary
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data/regime_lab.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Market regime lab"
+          for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
