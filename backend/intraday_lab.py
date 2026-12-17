@@ -135,7 +135,7 @@ def cross_section(F, tr, te, minn=60):
     return out
 
 
-def rule_grid(F, tr, te):
+def rule_grid(F, tr, te, minn=400):
     """Simple threshold rules: side, move since the open (in units of the stock's usual daily range), volume, gap direction."""
     rows = []
     z, rv, gp, fwd, el = F["z"], F["rvol"], F["gap"], F["fwd"], F["elig"]
@@ -151,7 +151,7 @@ def rule_grid(F, tr, te):
                         m = m & ((gp * a > 0) if g == "same" else (gp * a < 0))
                     net = (fwd if side == "long" else -fwd) - COST
                     xt, xe = net[m & trm], net[m & tem]
-                    if len(xt) < 400:
+                    if len(xt) < minn:
                         continue
                     rows.append(dict(side=side, z=a, rvol=b, gap=g, n_train=int(len(xt)), mean_train=round(float(xt.mean() * 100), 3),
                                      t_train=round(tstat(xt), 2), pf_train=pf(xt), win_train=round(float((xt > 0).mean() * 100), 1),
