@@ -19,6 +19,17 @@ import intraday_lab as L  # noqa: E402
 import regime_lab as RL  # noqa: E402
 
 DECISION, Z_CUT, PER = 12, -1.0, 20000
+VARIANTS = [("none", "No stop", None), ("low", "Stop at the day's low before 10:15", 0.0), ("low3", "Day's low minus 0.3%", 0.003), ("low6", "Day's low minus 0.6%", 0.006)]
+
+
+def stop_exit(o, l, j, ex, stop):
+    """Walk the bars after the entry bar j. Stopped when a bar's low reaches the stop: sold at the stop, or at that bar's open if it opened below it.
+    Otherwise sold at the open of bar ex (15:15). Returns (exit price, stopped)."""
+    for k in range(j, ex):
+        if np.isfinite(l[k]) and l[k] <= stop:
+            op = o[k]
+            return (float(op) if np.isfinite(op) and op < stop else float(stop)), True
+    return float(o[ex]), False
 EXPECTED = dict(train=819, test=486)      # counts the lab printed for this rule
 
 
@@ -33,7 +44,17 @@ def trades_table(syms, days, A, valid, avgval, prevc, dvol, cumv, cut):
     net = F["fwd"][si, di] - L.COST
     rows = []
     for a, d, n in zip(si, di, net):
-        rows.append(dict(date=str(days[d])[:10], symbol=str(syms[a]), part="train" if d < cut else "test", fall=round(float(F["ret"][a, d]) * 100, 2),
+        lo = float(np.nanmin(A["l"][a, d, :DECISION]))
+        ent = float(A["o"][a, d, DECISION])
+        v = {}
+        for key, _, buf in VARIANTS:
+            if buf is None:
+                v[key] = (float(A["o"][a, d, L.EXIT]), False, None)
+            else:
+                st_ = lo * (1 - buf)
+                ex_, hit = stop_exit(A["o"][a, d], A["l"][a, d], DECISION, L.EXIT, st_)
+                v[key] = (ex_, hit, st_)
+        rows.append(dict(v=v, ent=ent, date=str(days[d])[:10], symbol=str(syms[a]), part="train" if d < cut else "test", fall=round(float(F["ret"][a, d]) * 100, 2),
                          z=round(float(F["z"][a, d]), 2), entry=round(float(A["o"][a, d, DECISION]), 2), exit=round(float(A["o"][a, d, L.EXIT]), 2),
                          net=round(float(n) * 100, 3), pnl=round(float(n) * PER, 2), trend5=round(float(s["trend5"][d]) * 100, 2)))
     rows.sort(key=lambda r: (r["date"], r["z"]))
@@ -66,6 +87,38 @@ def stats(rows):
                 avg_trades_per_day=round(len(rows) / len(dd), 1))
 
 
+def variant_rows(rows, key):
+    out = []
+    for r in rows:
+        ex, hit, st_ = r["v"][key]
+        net = ex / r["ent"] - 1 - L.COST
+        out.append(dict(date=r["date"], symbol=r["symbol"], part=r["part"], net=round(net * 100, 3), pnl=round(net * PER, 2), hit=hit,
+                        risk=None if st_ is None else (r["ent"] - st_) / r["ent"] * 100))
+    return out
+
+
+def stop_study(rows):
+    res = dict(variants=[], risk_buckets=[], note="Same trades as above. Stop = the lowest low of the 9:15 to 10:10 bars. A stop is hit when a 5-minute bar's low reaches it; the sale is at the stop, or at the bar's open if it opened lower. Otherwise sold at 3:15 pm. Same 0.18% costs and 20,000 a trade.")
+    for key, label, buf in VARIANTS:
+        vr = variant_rows(rows, key)
+        e = dict(key=key, label=label)
+        for part, sel in (("train", [x for x in vr if x["part"] == "train"]), ("test", [x for x in vr if x["part"] == "test"]), ("all", vr)):
+            sm = stats(sel)
+            if sel:
+                sm["stopped_pct"] = round(sum(1 for x in sel if x["hit"]) / len(sel) * 100, 1)
+                rk = [x["risk"] for x in sel if x["risk"] is not None]
+                sm["avg_risk_pct"] = round(float(np.mean(rk)), 2) if rk else None
+            e[part] = sm
+        res["variants"].append(e)
+    vr = variant_rows(rows, "low")
+    for lo_, hi_, lab in ((0, 0.5, "under 0.5%"), (0.5, 1, "0.5% to 1%"), (1, 2, "1% to 2%"), (2, 100, "2% or more")):
+        sel = [x for x in vr if lo_ <= x["risk"] < hi_]
+        if sel:
+            n = np.array([x["net"] for x in sel])
+            res["risk_buckets"].append(dict(label=lab, trades=len(sel), win_rate=round(float((n > 0).mean() * 100), 1), avg_net_pct=round(float(n.mean()), 3), stopped_pct=round(sum(1 for x in sel if x["hit"]) / len(sel) * 100, 1)))
+    return res
+
+
 def build(rows, meta, first, last, train_to, test_from):
     daily = {}
     for r in rows:
@@ -80,8 +133,10 @@ def build(rows, meta, first, last, train_to, test_from):
                 first=first, last=last, train_to=train_to, test_from=test_from, per_trade=PER, cost_pct=L.COST * 100, regime_cut_pct=meta["cut_pct"], z_cut=Z_CUT,
                 matches_lab=bool(len(tr) == EXPECTED["train"] and len(te) == EXPECTED["test"]), expected=EXPECTED,
                 summary=dict(train=stats(tr), test=stats(te), all=stats(rows)), curve=curve,
-                cols=["date", "symbol", "part", "fall_pct", "units", "entry", "exit", "net_pct", "pnl", "market_5d_pct"],
-                trades=[[r["date"], r["symbol"], "T" if r["part"] == "train" else "V", r["fall"], r["z"], r["entry"], r["exit"], r["net"], r["pnl"], r["trend5"]] for r in rows],
+                cols=["date", "symbol", "part", "fall_pct", "units", "entry", "exit", "net_pct", "pnl", "market_5d_pct", "stop", "net_with_stop_pct", "stopped"],
+                stops=stop_study(rows),
+                trades=[[r["date"], r["symbol"], "T" if r["part"] == "train" else "V", r["fall"], r["z"], r["entry"], r["exit"], r["net"], r["pnl"], r["trend5"],
+                         round(r["v"]["low"][2], 2), round((r["v"]["low"][0] / r["ent"] - 1 - L.COST) * 100, 3), 1 if r["v"]["low"][1] else 0] for r in rows],
                 note="Every stock that qualified is a trade, with no cap of 10, so many trades on one day move together. Net is after 0.18% costs. Rupee figures assume 20,000 a trade. The training days chose the regime limit; the test days were not used to choose anything.")
 
 
