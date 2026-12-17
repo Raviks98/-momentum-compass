@@ -1,12 +1,15 @@
 name: Market loop
 on:
   schedule:
-    - cron: "10 3 * * 1-5"
-    - cron: "40 3 * * 1-5"
-    - cron: "10 4 * * 1-5"
-    - cron: "30 7 * * 1-5"
-    - cron: "30 8 * * 1-5"
-    - cron: "0 9 * * 1-5"
+    # odd minutes on purpose: GitHub delays runs that are set for :00, :10, :30 and :40 by hours when it is busy
+    - cron: "17 2 * * 1-5"
+    - cron: "47 2 * * 1-5"
+    - cron: "17 3 * * 1-5"
+    - cron: "47 3 * * 1-5"
+    - cron: "17 4 * * 1-5"
+    - cron: "47 4 * * 1-5"
+    - cron: "17 7 * * 1-5"
+    - cron: "47 8 * * 1-5"
   workflow_dispatch:
 concurrency:
   group: market-loop
@@ -25,7 +28,7 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Scan every 15 minutes while the market is open
         env:
-          INTERVAL: "15"
+          INTERVAL: "5"
         run: |
           set +e
           if [ "$(date -u +%u)" -ge 6 ]; then echo "Weekend: the market is closed, nothing to do."; exit 0; fi
@@ -49,10 +52,15 @@ jobs:
           LASTFULL=""
           while [ "$(date -u +%s)" -lt "$END" ]; do
             START=$(date -u +%s)
-            python backend/run.py intraday || echo "intraday scan failed"
+            # every 5 minutes: the Intraday Reversal step (a quick fetch unless it is entry time); every 15 minutes: the big scans
+            python backend/reversal.py || echo "reversal step failed"
             publish
             HR=$(date -u +%H)
-            if [ "$HR" != "$LASTFULL" ]; then
+            if [ $(( (START / 300) % 3 )) -eq 0 ]; then
+              python backend/run.py intraday || echo "intraday scan failed"
+              publish
+            fi
+            if [ "$HR" != "$LASTFULL" ] && [ $(( (START / 300) % 3 )) -eq 0 ]; then
               python backend/run.py && LASTFULL="$HR" || echo "full scan failed"
               publish
             fi
