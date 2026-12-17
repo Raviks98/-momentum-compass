@@ -77,6 +77,26 @@ def test_stop_study_is_consistent_with_the_plain_trades():
     v = {x["key"]: x for x in out["stops"]["variants"]}
     assert v["none"]["all"]["trades"] == len(rows)
     assert abs(v["none"]["all"]["avg_net_pct"] - out["summary"]["all"]["avg_net_pct"]) < 0.002     # no stop = the plain list
-    assert all(len(t) == 13 for t in out["trades"])
+    assert all(len(t) == 16 for t in out["trades"])
     assert v["low"]["all"]["stopped_pct"] >= v["low6"]["all"]["stopped_pct"]                        # a wider stop is hit less often
     assert all(r["v"]["low"][2] <= r["ent"] + 1e-6 for r in rows)                                    # the stop is never above the entry
+
+
+def test_ranks_and_cap_study():
+    df = make()
+    syms, days, A = L.build(df)
+    valid, avgval, prevc, dvol, cumv = L.prepare(syms, days, A)
+    cut = int(len(days) * L.TRAIN_SHARE)
+    rows, meta = RR.trades_table(syms, days, A, valid, avgval, prevc, dvol, cumv, cut)
+    byd = {}
+    for r in rows:
+        byd.setdefault(r["date"], []).append(r)
+    for g in byd.values():
+        assert sorted(r["rank"] for r in g) == list(range(1, len(g) + 1)) and sorted(r["rank_pct"] for r in g) == list(range(1, len(g) + 1))
+        assert all(r["nq"] == len(g) for r in g)
+        first = min(g, key=lambda r: r["rank"])
+        assert first["z"] == min(r["z"] for r in g)                                   # rank 1 = the biggest fall in units
+    out = RR.build(rows, meta, "a", "b", "c", "d")
+    c = {x["key"]: x for x in out["caps"]}
+    n = lambda k: c[k]["train"].get("trades", 0) + c[k]["test"].get("trades", 0)
+    assert n("all") == len(rows) and n("top_units") == sum(min(len(g), 10) for g in byd.values()) and n("top_units") + n("rest") == len(rows)
