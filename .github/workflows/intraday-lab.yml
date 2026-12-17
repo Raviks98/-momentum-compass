@@ -1,0 +1,35 @@
+name: Intraday lab
+on:
+  workflow_dispatch:
+    inputs:
+      reuse_run_id:
+        description: "The run number of the full ABCD 5-minute test (the long number after /runs/ in its address bar). Its saved bars are used."
+        default: "49977633358"
+permissions:
+  contents: write
+  actions: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt pyarrow
+      - run: python -m pytest -q tests/test_intraday_lab.py
+      - name: Get the 5-minute bars saved by the earlier run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.reuse_run_id }}" -n abcd-5m -D dhan_out5
+      - name: Run the lab
+        run: python backend/intraday_lab.py
+      - name: Commit the summary
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data/intraday_lab.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Intraday lab"
+          for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
