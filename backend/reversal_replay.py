@@ -58,6 +58,16 @@ def trades_table(syms, days, A, valid, avgval, prevc, dvol, cumv, cut):
                          z=round(float(F["z"][a, d]), 2), entry=round(float(A["o"][a, d, DECISION]), 2), exit=round(float(A["o"][a, d, L.EXIT]), 2),
                          net=round(float(n) * 100, 3), pnl=round(float(n) * PER, 2), trend5=round(float(s["trend5"][d]) * 100, 2)))
     rows.sort(key=lambda r: (r["date"], r["z"]))
+    by = {}
+    for r in rows:
+        by.setdefault(r["date"], []).append(r)
+    for g in by.values():
+        for i, r in enumerate(sorted(g, key=lambda r: (r["z"], r["symbol"])), 1):     # biggest fall in units first
+            r["rank"] = i
+        for i, r in enumerate(sorted(g, key=lambda r: (r["fall"], r["symbol"])), 1):  # biggest fall in % first
+            r["rank_pct"] = i
+        for r in g:
+            r["nq"] = len(g)
     return rows, dict(cut_pct=round(lo * 100, 3))
 
 
@@ -119,6 +129,23 @@ def stop_study(rows):
     return res
 
 
+CAP = 10
+
+
+def cap_study(rows):
+    groups = [("all", "Every qualifier (no cap)", rows),
+              ("top_units", "Top 10 a day by fall in units (the live rule)", [r for r in rows if r["rank"] <= CAP]),
+              ("top_pct", "Top 10 a day by % fall", [r for r in rows if r["rank_pct"] <= CAP]),
+              ("rest", "Ranks 11 and lower (not taken by the live rule)", [r for r in rows if r["rank"] > CAP])]
+    out = []
+    for key, label, sel in groups:
+        e = dict(key=key, label=label)
+        for part in ("train", "test"):
+            e[part] = stats([r for r in sel if r["part"] == part])
+        out.append(e)
+    return out
+
+
 def build(rows, meta, first, last, train_to, test_from):
     daily = {}
     for r in rows:
@@ -133,11 +160,12 @@ def build(rows, meta, first, last, train_to, test_from):
                 first=first, last=last, train_to=train_to, test_from=test_from, per_trade=PER, cost_pct=L.COST * 100, regime_cut_pct=meta["cut_pct"], z_cut=Z_CUT,
                 matches_lab=bool(len(tr) == EXPECTED["train"] and len(te) == EXPECTED["test"]), expected=EXPECTED,
                 summary=dict(train=stats(tr), test=stats(te), all=stats(rows)), curve=curve,
-                cols=["date", "symbol", "part", "fall_pct", "units", "entry", "exit", "net_pct", "pnl", "market_5d_pct", "stop", "net_with_stop_pct", "stopped"],
+                cols=["date", "symbol", "part", "fall_pct", "units", "entry", "exit", "net_pct", "pnl", "market_5d_pct", "stop", "net_with_stop_pct", "stopped", "rank_by_units", "qualifiers_that_day", "rank_by_pct_fall"],
+                caps=cap_study(rows),
                 stops=stop_study(rows),
                 trades=[[r["date"], r["symbol"], "T" if r["part"] == "train" else "V", r["fall"], r["z"], r["entry"], r["exit"], r["net"], r["pnl"], r["trend5"],
-                         round(r["v"]["low"][2], 2), round((r["v"]["low"][0] / r["ent"] - 1 - L.COST) * 100, 3), 1 if r["v"]["low"][1] else 0] for r in rows],
-                note="Every stock that qualified is a trade, with no cap of 10, so many trades on one day move together. Net is after 0.18% costs. Rupee figures assume 20,000 a trade. The training days chose the regime limit; the test days were not used to choose anything.")
+                         round(r["v"]["low"][2], 2), round((r["v"]["low"][0] / r["ent"] - 1 - L.COST) * 100, 3), 1 if r["v"]["low"][1] else 0, r["rank"], r["nq"], r["rank_pct"]] for r in rows],
+                note="The main list has every stock that qualified as a trade, with no cap of 10, so many trades on one day move together. The cap table shows the top 10 a day. Net is after 0.18% costs. Rupee figures assume 20,000 a trade. The training days chose the regime limit; the test days were not used to choose anything.")
 
 
 def main():
