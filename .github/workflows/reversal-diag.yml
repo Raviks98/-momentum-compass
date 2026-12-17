@@ -1,0 +1,35 @@
+name: Reversal diagnostics F G H
+on:
+  workflow_dispatch:
+    inputs:
+      reuse_run_id:
+        description: "The run number of the full ABCD 5-minute test whose saved bars are used (the long number after /runs/)"
+        default: "49977633358"
+permissions:
+  contents: write
+  actions: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt pyarrow
+      - run: python -m pytest -q tests/test_intraday_lab.py tests/test_regime_lab.py tests/test_reversal_replay.py tests/test_reversal_cutoff.py tests/test_reversal_diag.py
+      - name: Get the saved 5-minute stock bars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.reuse_run_id }}" -n abcd-5m -D dhan_out5
+      - name: Run the F, G and H diagnostics
+        run: python backend/reversal_diag.py
+      - name: Commit the results
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data/reversal_diag.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Reversal diagnostics F G H"
+          for i in 1 2 3; do git fetch -q origin main && git rebase --autostash -X theirs origin/main && git push origin HEAD:main && break; git rebase --abort 2>/dev/null; sleep 5; done
