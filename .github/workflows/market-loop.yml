@@ -52,7 +52,7 @@ jobs:
           LASTFULL=""
           while [ "$(date -u +%s)" -lt "$END" ]; do
             START=$(date -u +%s)
-            # every 5 minutes: the Intraday Reversal step (a quick fetch unless it is entry time); every 15 minutes: the big scans
+            # every 5 minutes: the Intraday Reversal step (a quick fetch unless it is entry time); every 15 minutes: the intraday scan and the full daily scan
             python backend/reversal.py || echo "reversal step failed"
             publish
             HR=$(date -u +%H)
@@ -60,7 +60,7 @@ jobs:
               python backend/run.py intraday || echo "intraday scan failed"
               publish
             fi
-            if [ "$HR" != "$LASTFULL" ] && [ $(( (START / 300) % 3 )) -eq 0 ]; then
+            if [ $(( (START / 300) % 3 )) -eq 0 ]; then
               python backend/run.py && LASTFULL="$HR" || echo "full scan failed"
               publish
             fi
