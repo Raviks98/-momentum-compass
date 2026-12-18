@@ -17,6 +17,11 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - name: Intraday scan (15 min and 2 hour)
+        env:
+          ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
+          ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
+          ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
+          ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
         run: python backend/run.py intraday
       - name: Full refresh of daily and weekly
         run: python backend/run.py
