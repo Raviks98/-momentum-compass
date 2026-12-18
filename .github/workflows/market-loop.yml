@@ -29,6 +29,10 @@ jobs:
       - name: Scan every 15 minutes while the market is open
         env:
           INTERVAL: "5"
+          ANGEL_API_KEY: ${{ secrets.ANGEL_API_KEY }}
+          ANGEL_CLIENT_CODE: ${{ secrets.ANGEL_CLIENT_CODE }}
+          ANGEL_PIN: ${{ secrets.ANGEL_PIN }}
+          ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
         run: |
           set +e
           if [ "$(date -u +%u)" -ge 6 ]; then echo "Weekend: the market is closed, nothing to do."; exit 0; fi
