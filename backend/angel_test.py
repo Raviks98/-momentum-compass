@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import os
 import pathlib
+import time
 
 import requests
 
@@ -45,6 +46,22 @@ def hourly_summary(candles):
     return days
 
 
+def fetch_one(api, tok, frm, to):
+    """One stock's hourly candles, paced: wait and retry when Angel One says too many requests."""
+    last = "no answer"
+    for wait in (0, 4, 8, 15):
+        time.sleep(wait)
+        try:
+            r = api.getCandleData(dict(exchange="NSE", symboltoken=tok, interval="ONE_HOUR", fromdate=frm, todate=to))
+        except Exception as e:
+            last = scrub(f"{type(e).__name__}: {e}")
+            continue
+        if r and r.get("status") and r.get("data"):
+            return dict(bars=len(r["data"]), days=hourly_summary(r["data"]))
+        last = scrub(str((r or {}).get("message")) + " " + str((r or {}).get("errorcode")))
+    return dict(error=last)
+
+
 def main():
     res = dict(generated=dt.datetime.now(IST).strftime("%d %b %Y, %H:%M IST"), ok=False, step="start", stocks={})
     try:
@@ -71,11 +88,8 @@ def main():
         frm = (now - dt.timedelta(days=6)).strftime("%Y-%m-%d 09:15")
         to = now.strftime("%Y-%m-%d %H:%M")
         for sym, tok in toks.items():
-            r = api.getCandleData(dict(exchange="NSE", symboltoken=tok, interval="ONE_HOUR", fromdate=frm, todate=to))
-            if r and r.get("status") and r.get("data"):
-                res["stocks"][sym] = dict(bars=len(r["data"]), days=hourly_summary(r["data"]))
-            else:
-                res["stocks"][sym] = dict(error=scrub((r or {}).get("message")), code=scrub((r or {}).get("errorcode")))
+            res["stocks"][sym] = fetch_one(api, tok, frm, to)
+            time.sleep(1.5)
         res["ok"] = any("bars" in v for v in res["stocks"].values())
         res["step"] = "done"
         try:
