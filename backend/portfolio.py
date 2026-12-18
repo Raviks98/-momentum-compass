@@ -369,12 +369,14 @@ def live_2h(path, entries, now):
                                      entry=round(p["entry"], 2), qty=p["qty"], stop=round(p["stop"], 2), target=round(p["target"], 2),
                                      exit_date=day, exit=round(float(price), 2), reason=why, pnl=round(float(pnl), 2),
                                      pct=round(r * risk / p["entry"] * 100, 2), r=round(r, 2),
-                                     days=(pd.Timestamp(day) - pd.Timestamp(p["entry_date"])).days))
+                                     days=(pd.Timestamp(day) - pd.Timestamp(p["entry_date"])).days, src=e.get("src")))
             word = {"target": "reached 2R and finished", "stop": "stopped out"}.get(e["o"], "ended on time")
             _log(st, day, "sell", f"{p['symbol']} {word}, {'+' if pnl >= 0 else '-'}₹{abs(pnl):,.0f} ({r:+.2f}R)")
             continue
         if e.get("lp") is not None:
             p["last"] = float(e["lp"])
+        if e.get("src"):
+            p["src"] = e["src"]
         keep.append(p)
     st["positions"] = keep
     # 2. new signals: fill free slots in order of arrival
