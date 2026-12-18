@@ -366,6 +366,8 @@ header .sq{flex:0 0 250px;min-width:200px}
 header .ib,header .tgs{flex:none}
 nav{top:10px!important}}
 @media(max-width:1320px){.hd1 .tag{display:none}header .sq{flex-basis:210px;min-width:190px}header .sq kbd{display:none}}
+/* Update 109: let the status text use the free space so the controls sit at the right edge on wide screens */
+@media(min-width:900px){header .sub{max-width:none!important;flex:1 1 340px}}
 @media(min-width:900px) and (max-width:1699px){nav button{padding:8px 10px!important;font-size:13px!important}}
 .ovx .ovi{container-type:inline-size}
 .ixc{min-width:0;overflow:hidden}.ixc .row2{flex-wrap:wrap;gap:4px 10px}.ixc .spk{width:100%!important;max-width:130px;height:46px}
